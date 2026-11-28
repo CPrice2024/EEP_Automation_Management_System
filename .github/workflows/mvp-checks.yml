@@ -21,10 +21,15 @@ jobs:
         env:
           PYTHONPATH: backend
         run: python -m unittest discover -s tests -p 'test_atlas*.py' -v
+      - name: Test hosted MVP boundary
+        env:
+          PYTHONPATH: backend
+        run: python -m unittest discover -s tests -p 'test_render_mvp.py' -v
       - name: Test schema inventory and Git exclusions
         run: |
           python -m unittest discover -s tests -p 'test_sqlite_atlas_inventory.py' -v
           python -m unittest discover -s tests -p 'test_gitignore_safety.py' -v
+          python -m unittest discover -s tests -p 'test_configure_render_proxy.py' -v
 
   frontend-build:
     runs-on: ubuntu-latest

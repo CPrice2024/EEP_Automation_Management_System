@@ -4,6 +4,7 @@ The caller owns the supplied client and test database. This prototype has no
 data migration, admin bootstrap, deployment configuration or operational writes.
 """
 import hmac
+import re
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -92,9 +93,27 @@ def create_atlas_test_app(client, database, *, origin: str, sample_no_account_li
     if (parsed.scheme != 'https' or parsed.hostname != '127.0.0.1' or port is None or
             parsed.netloc != f'127.0.0.1:{port}' or parsed.path or parsed.query or parsed.fragment):
         raise ValueError('Atlas test service requires the local HTTPS preview origin')
+    return _create_atlas_app(client, database, origin=origin, allowed_host='127.0.0.1',
+                             sample_no_account_limit=sample_no_account_limit, sample_dispatch=sample_dispatch)
+
+
+def create_atlas_hosted_app(client, database, *, origin: str, service_host: str):
+    """Create a restricted hosted MVP API for a single Vercel origin and Render host."""
+    parsed = urlsplit(origin)
+    if (parsed.scheme != 'https' or not parsed.hostname or parsed.netloc != parsed.hostname
+            or parsed.path or parsed.query or parsed.fragment
+            or not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app', parsed.hostname)):
+        raise ValueError('A single HTTPS Vercel origin is required')
+    if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com', service_host or ''):
+        raise ValueError('A single Render service host is required')
+    return _create_atlas_app(client, database, origin=origin, allowed_host=service_host,
+                             sample_no_account_limit=False, sample_dispatch=False)
+
+
+def _create_atlas_app(client, database, *, origin, allowed_host, sample_no_account_limit, sample_dispatch):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.router.route_class = RedactedAuthRoute
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1'])
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[allowed_host])
 
     @app.middleware('http')
     async def restrict_transport(request: Request, call_next):

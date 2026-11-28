@@ -1,0 +1,78 @@
+import unittest
+from unittest.mock import MagicMock, patch
+
+from fastapi.testclient import TestClient
+
+from atlas_preview_http import create_atlas_hosted_app, create_atlas_test_app
+from render_mvp import create_service, proxy_allowlist
+
+
+class HostedMVPTests(unittest.TestCase):
+    def setUp(self):
+        self.origin = 'https://example.vercel.app'
+        self.host = 'eep-example.onrender.com'
+        self.app = create_atlas_hosted_app(MagicMock(), MagicMock(), origin=self.origin,
+                                           service_host=self.host)
+        self.client = TestClient(self.app, base_url=f'https://{self.host}')
+        self.addCleanup(self.client.close)
+
+    @patch('atlas_preview_http.atlas_mvp_sessions.login', return_value='test-session')
+    def test_hosted_login_requires_origin_and_retains_account_limit(self, login):
+        data = {'username': 'sample', 'password': 'synthetic-password'}
+        self.assertEqual(self.client.post('/auth/local/login', json=data).status_code, 403)
+        self.assertEqual(self.client.post('/auth/local/login', headers={'origin': 'https://evil.vercel.app'}, json=data).status_code, 403)
+        response = self.client.post('/auth/local/login', headers={'origin': self.origin}, json=data)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(login.call_args.kwargs['sample_no_account_limit'])
+        self.assertIn('secure', response.headers['set-cookie'].lower())
+        self.assertIn('httponly', response.headers['set-cookie'].lower())
+
+    def test_host_scheme_and_session_are_enforced(self):
+        self.assertEqual(self.client.get('/api/secure-dispatch/assets').status_code, 401)
+        self.assertEqual(self.client.get('/auth/local/session', headers={'host': 'wrong.onrender.com'}).status_code, 400)
+        with TestClient(self.app, base_url=f'http://{self.host}') as insecure:
+            self.assertEqual(insecure.get('/auth/local/session').status_code, 400)
+        self.assertEqual(self.client.post('/api/preview/surveyors').status_code, 404)
+
+    def test_hosted_validation_and_local_restriction(self):
+        for origin in ('http://example.vercel.app', 'https://example.vercel.app/path',
+                       'https://attacker.com', 'https://example.vercel.app:443'):
+            with self.subTest(origin=origin), self.assertRaises(ValueError):
+                create_atlas_hosted_app(None, None, origin=origin, service_host=self.host)
+        with self.assertRaises(ValueError):
+            create_atlas_hosted_app(None, None, origin=self.origin, service_host='*.onrender.com')
+        with self.assertRaises(ValueError):
+            create_atlas_test_app(None, None, origin=self.origin)
+
+    def test_proxy_configuration_rejects_unrestricted_trust(self):
+        for invalid in ('', '*', '0.0.0.0/0', '::/0', 'not-an-ip'):
+            with self.subTest(value=invalid), self.assertRaises(ValueError):
+                proxy_allowlist(invalid)
+        self.assertEqual(proxy_allowlist('10.0.0.0/8, 127.0.0.1'), '10.0.0.0/8,127.0.0.1')
+
+    @patch('render_mvp.open_atlas')
+    def test_service_rejects_missing_configuration_before_database_access(self, connect):
+        with self.assertRaises(ValueError):
+            create_service({'EEP_ATLAS_DATABASE': 'eep_sems_mvp_test', 'EEP_ATLAS_NAMESPACE': 'pitchdemo',
+                            'EEP_FRONTEND_ORIGIN': self.origin, 'RENDER_EXTERNAL_HOSTNAME': self.host})
+        connect.assert_not_called()
+
+    @patch('render_mvp.open_atlas')
+    def test_service_uses_existing_namespace_without_initializing_it(self, connect):
+        client, database = MagicMock(), MagicMock()
+        connect.return_value = (client, database)
+        database.__getitem__.return_value.find_one.return_value = {'state': 'ready'}
+        settings = {'EEP_ATLAS_DATABASE': 'eep_sems_mvp_test', 'EEP_ATLAS_NAMESPACE': 'pitchdemo',
+                    'EEP_FRONTEND_ORIGIN': self.origin, 'RENDER_EXTERNAL_HOSTNAME': self.host,
+                    'EEP_TRUSTED_PROXY_IPS': '10.1.2.3'}
+        app, proxies = create_service(settings)
+        self.assertEqual(proxies, '10.1.2.3')
+        metadata = database['mvp_preview_pitchdemo_metadata']
+        metadata.find_one.assert_called_once_with({'_id': 'bootstrap', 'state': 'ready'})
+        metadata.insert_one.assert_not_called()
+        metadata.update_one.assert_not_called()
+        self.assertTrue(any(route.path == '/auth/local/login' for route in app.routes))
+
+
+if __name__ == '__main__':
+    unittest.main()
