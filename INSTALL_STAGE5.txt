@@ -1,0 +1,16 @@
+EEP–SEMS STAGE 5 — GPS VALIDATION AND CONTROLLED REOPENING (DEMO ONLY)
+
+1) Stop FastAPI (Ctrl+C) and save a SQLite online backup. Backup main.py and App.tsx.
+2) Extract this ZIP into C:\Users\hp\Desktop\EEP-SEMS-Automation (overwrite backend/main.py and frontend/src/App.tsx).
+3) Restart FastAPI. Vite will refresh the frontend automatically.
+4) In dashboard click "Revalidate all QC" and confirm. This is intentionally an explicit operation.
+5) S123-CB-002 (0,0) should become REVIEW_REQUIRED and NEEDS_REVALIDATION.
+6) Select Review on that record, enter a reason and click "Reopen approval".
+7) For LOCAL records, use Correct fields to supply real or clearly labeled synthetic coordinates, then approve again.
+   For SURVEY123 records, edit the source feature in ArcGIS first; auto-sync rechecks it.
+8) Check /api/submissions and /api/submissions/{id}/history and /api/arcgis/sync-status.
+
+IMPORTANT: Demo reviewer identity is not authenticated. No production authorization checks.
+The Ethiopia coordinate screen is approximate; not an authoritative EEP substation boundary.
+This ZIP leaves backend/.env, SQLite and backend/arcgis_oauth.py untouched.
+The Stage 4 auto-sync module must already be installed.

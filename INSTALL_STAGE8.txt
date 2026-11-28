@@ -1,0 +1,50 @@
+EEP-SEMS Stage 8: Evidence intake and reference verification queue
+
+PREREQUISITES: Stage 6 relationship_registry.py installed and functioning.
+Stage 7 reporting is recommended but not required for this module.
+
+WHAT THIS ADDS:
+- POST /api/governance/evidence: record a document/evidence reference associated
+  with a draft substation or bay (not a file upload).
+- GET /api/governance/queue: list registry items, evidence counts and pending items.
+- GET /api/governance/export.csv: export the queue to Excel-compatible CSV.
+
+SECURITY / LIMITS:
+- NO EEP approval or reference-status promotion endpoint is provided.
+- NO authentication, role-based access, or authorized reviewer identities exist yet.
+- Run ONLY on 127.0.0.1; never expose to the public internet.
+- This does NOT store evidence document bytes; it stores their reference/path/URL.
+- It does NOT change Stage 5 approvals or Stage 6 registry status.
+
+INSTALL:
+1. STOP FastAPI (Ctrl+C) before extracting.
+2. Back up the SQLite database with the SQLite backup API (see below).
+3. Extract ZIP into C:\Users\hp\Desktop\EEP-SEMS-Automation.
+   It adds backend/stage8_governance.py. It does not overwrite main.py.
+4. Add ONCE to the END of backend/main.py:
+
+from stage8_governance import router as stage8_router
+app.include_router(stage8_router)
+
+5. Restart from project root:
+& ".\backend\.venv\Scripts\python.exe" -m uvicorn main:app --app-dir backend --reload --reload-dir backend
+
+6. Open http://127.0.0.1:8000/docs and GET /api/governance/queue.
+7. Create a DRAFT substation and a DRAFT bay in Stage 6 if needed.
+8. POST /api/governance/evidence in Swagger. Copy an actual GUID from
+   GET /api/relationships/registry. Do NOT use fabricated GUIDs.
+9. Reopen GET /api/governance/queue and export CSV to verify evidence counts.
+
+SUGGESTED TEST BODY (REPLACE GUID WITH ACTUAL GUID):
+{
+ "reference_type":"BAY",
+ "reference_guid":"PASTE_REAL_BAY_GUID_HERE",
+ "evidence_type":"DRAWING",
+ "evidence_reference":"EEP-DEMO-SLD-001",
+ "evidence_description":"Illustrative single line diagram reference, pending engineering verification",
+ "submitted_by":"Demo preparer"
+}
+
+BACKUP POWERSHELL (from another terminal, with FastAPI stopped):
+$root = "$env:USERPROFILE\Desktop\EEP-SEMS-Automation"
+& "$root\backend\.venv\Scripts\python.exe" -c "import sqlite3; from pathlib import Path; p=Path.home()/'Desktop'/'EEP-SEMS-Automation'/'backend'; a=sqlite3.connect(str(p/'eep_sems.db')); b=sqlite3.connect(str(p/'eep_sems_stage8_backup.db')); a.backup(b); b.close(); a.close(); print('Stage 8 DB backup complete')"

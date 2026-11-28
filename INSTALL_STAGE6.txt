@@ -1,0 +1,60 @@
+EEP-SEMS Stage 6 — Draft Substation / Bay Registry and Advisory Relationship QC
+===========================================================================
+Version: localhost demonstration, November 25 2026.
+
+SCOPE
+- New SQLite reference tables: sems_substation_registry, sems_bay_registry,
+  sems_asset_registry_links, sems_asset_relationships.
+- New endpoints under /api/relationships.
+- New dashboard section: create draft substations, bays, asset links, preview QC.
+- All new references are DRAFT (not EEP-verified). No external ArcGIS write-back.
+- Original Stage 5 QC status, approved decisions, and audit trail are preserved.
+- This is NOT an ArcGIS Enterprise relationship class yet.
+- No user authentication/role enforcement: use only on localhost with test data.
+
+SOURCE BASIS
+The uploaded EEP-SEMS Schema - Field Data Collection describes various assets,
+substation_guid and substation_name, circuit-breaker bay_feeder, and other GUID
+references. It does not specify an approved Bay feature class or complete
+substation-bay-equipment relation model. These Stage 6 additions are proposals.
+
+INSTALLATION
+1. Stop FastAPI (Ctrl+C); stop Vite temporarily if desired.
+2. Back up backend/main.py, frontend/src/App.tsx and backend/eep_sems.db.
+   Use sqlite3.backup() for the DB rather than direct Compress-Archive while running.
+3. Unzip this file INTO C:\Users\hp\Desktop\EEP-SEMS-Automation (preserve folders).
+4. Restart the existing backend:
+   cd "$env:USERPROFILE\Desktop\EEP-SEMS-Automation"
+   & ".\backend\.venv\Scripts\python.exe" -m uvicorn main:app --app-dir backend --reload --reload-dir backend
+5. Restart/refresh Vite if required:
+   cd "$env:USERPROFILE\Desktop\EEP-SEMS-Automation\frontend"
+   npm run dev
+6. Open http://localhost:5173 and scroll to Stage 6.
+7. Test backend GET http://127.0.0.1:8000/api/relationships/registry
+   and GET http://127.0.0.1:8000/api/relationships/qc-preview
+
+TEST WALKTHROUGH (SYNTHETIC DATA ONLY)
+- Add substation: code DEMO-KALITY-01, name Kality I.
+- Add bay: BAY-02 under Kality I, type FEEDER, voltage 132.
+- Select existing submission S123-CB-001 and draft BAY-02, click Save DRAFT link.
+- Refresh Relationship QC preview. It remains REFERENCE_DATA_PENDING,
+  because a DEMO registry does not qualify as authoritative EEP reference data.
+- Verify existing /api/submissions approvals did NOT change.
+
+BACKUP / ROLLBACK
+- Stop FastAPI, restore backup backend/main.py and frontend/src/App.tsx.
+- Extra backend/relationship_registry.py and frontend/src/RelationshipRegistry.tsx
+  may remain unused or can be removed.
+- If database rollback is required, restore the separately created Stage 5
+  SQLite backup ONLY AFTER reviewing newer test submissions; restoring older
+  database discards changes made after the backup.
+- New draft tables do not interfere with the Stage 5 app if simply left in place.
+
+KNOWN LIMITATIONS
+- No authoritative EEP substation/bay seed data is included or invented.
+- Bay type choices are PROPOSED, not approved EEP coded domains.
+- No approval transition for DRAFT registry data without authorized EEP source.
+- Relationship QC is advisory. Current Stage 5 PASSED remains unchanged.
+- No electrical network topology, cross-bay busbar relations or ArcGIS relationship
+  class publishing yet.
+- No browser or API authentication. Do not expose the local app publicly.

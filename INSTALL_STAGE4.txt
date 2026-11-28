@@ -1,0 +1,35 @@
+EEP-SEMS STAGE 4 — automatic sync + source edit QC
+
+IMPORTANT: Protect your database and OAuth credentials. This update replaces
+ONLY backend/arcgis_oauth.py; it does NOT include main.py, .env, SQLite, or React.
+
+1) Stop FastAPI (Ctrl+C), keep frontend files unchanged.
+2) Back up your existing backend/arcgis_oauth.py (the file will be replaced).
+3) Back up SQLite using the Python sqlite3 backup API, NOT Compress-Archive on the live .db.
+4) Extract this ZIP into the project ROOT folder. Overwrite arcgis_oauth.py only.
+5) Keep existing backend/.env. Optionally append ARCGIS_POLL_SECONDS=120 and
+   ARCGIS_MAX_FEATURES=1000. Keep secrets private.
+6) Ensure main.py still includes:
+      from arcgis_oauth import router as arcgis_router
+      app.include_router(arcgis_router)
+7) Restart backend with your existing uvicorn command; log in again at:
+      http://127.0.0.1:8000/auth/arcgis/login
+8) Verify:
+      http://127.0.0.1:8000/api/arcgis/sync-status
+      http://127.0.0.1:8000/api/arcgis/conflicts
+      POST http://127.0.0.1:8000/api/arcgis/sync   (manual test also works)
+9) Submit a NEW synthetic record in Survey123; within about 120 seconds (or
+   manually call sync), it should appear in /api/submissions after a refresh.
+10) Edit that record in ArcGIS and verify source edit -> QC rerun in the audit trail.
+
+Behavior:
+- Existing Stage 3 source IDs are preserved. New source edits update existing
+  local records and rerun QC, unless they are approved.
+- Approved local records are never overwritten; incoming edits instead appear
+  in /api/arcgis/conflicts and audit history.
+- Source record deletes are NOT mirrored locally.
+- At most ARCGIS_MAX_FEATURES source records are read per sync (default 1000);
+  status reports truncated=true if more exist.
+- Tokens are held in memory and shared across local users. Server must be
+  accessible on 127.0.0.1 ONLY, not LAN/Internet. Local API has no user auth.
+- This is NOT production-grade; no EEP GIS enterprise publishing is performed.

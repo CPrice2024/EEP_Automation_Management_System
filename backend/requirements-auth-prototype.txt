@@ -1,0 +1,2 @@
+# Prototype testing only; not yet a production dependency lock.
+argon2-cffi==25.1.0

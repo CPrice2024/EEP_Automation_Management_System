@@ -1,0 +1,13 @@
+{
+  "document": "EEP-SEMS proposed data ownership contract",
+  "status": "PROPOSED_NOT_APPROVED",
+  "owners": {
+    "ArcGIS_Enterprise": ["asset GlobalID", "asset geometry", "authoritative engineering attributes", "approved substation/bay/equipment relationships"],
+    "EEP_SEMS": ["rule versions", "QC evaluations", "exception cases", "review assignments", "evidence references", "server-generated audit history"],
+    "Addis_reference_workbook": ["UNVERIFIED read-only inventory; must not override authoritative asset data"]
+  },
+  "prohibited_automatic_actions": ["asset merges", "approval", "field dispatch", "source record overwrite", "reference certification"],
+  "required_before_writeback": ["authenticated user and permissions", "source GlobalID verification", "expected source revision comparison", "rule verification", "audit event", "rollback or compensating action"],
+  "identity_provider": "TO_BE_SELECTED_WITH_EEP",
+  "production_authorized": false
+}

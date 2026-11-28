@@ -1,0 +1,3 @@
+# Isolated Atlas integration development; not a complete production lock.
+pymongo==4.20.2
+dnspython==2.9.2

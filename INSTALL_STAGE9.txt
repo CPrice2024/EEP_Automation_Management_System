@@ -1,0 +1,34 @@
+EEP-SEMS Stage 9 - Engineering Acceptance Screening
+===================================================
+NON-DESTRUCTIVE ADD-ON. Tested against Stage 6/7/8 module interfaces.
+
+REQUIRES: Stage 6 relationship_registry.py and Stage 8 stage8_governance.py.
+No database migration, no source edits, no changes to approvals.
+
+1. STOP Uvicorn with Ctrl+C in its terminal.
+2. Backup backend/main.py and SQLite eep_sems.db before installing.
+3. Expand the ZIP at C:\Users\hp\Desktop\EEP-SEMS-Automation (project root).
+   It adds only backend/stage9_acceptance.py and documentation.
+4. Open backend/main.py and ADD ONCE at the very bottom:
+
+   from stage9_acceptance import router as stage9_router
+   app.include_router(stage9_router)
+
+5. Save and restart:
+   cd "$env:USERPROFILE\Desktop\EEP-SEMS-Automation"
+   & ".\backend\.venv\Scripts\python.exe" -m uvicorn main:app --app-dir backend --reload --reload-dir backend
+
+6. Test in browser:
+   http://127.0.0.1:8000/api/acceptance/summary
+   http://127.0.0.1:8000/api/acceptance/records
+   http://127.0.0.1:8000/api/acceptance/export.csv
+   http://127.0.0.1:8000/api/acceptance/field-revisit-candidates.csv
+
+IMPORTANT:
+- Current SQLite APPROVED records remain untouched.
+- All existing Stage 6 registry rows remain DRAFT and cannot establish EEP acceptance.
+- Stage 8 evidence entries are merely unverified references, not approved documentation.
+- REFERENCE_PENDING is expected for test/demo registry records.
+- The field revisit output only flags GPS-related errors and is NOT yet a dispatch assignment.
+- Run on localhost; authentication/role-based security not yet implemented.
+- If any errors, remove the two integration lines from main.py and restart.

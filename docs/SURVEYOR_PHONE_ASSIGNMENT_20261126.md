@@ -1,0 +1,7 @@
+﻿# Surveyor phone and assignment prototype
+
+The existing demonstration registration form accepts an optional phone number, and the surveyor lists show the phone when one is present. The backend validates basic phone syntax. New demonstration databases can store the field; older databases without it reject a phone-bearing registration rather than discard the value, while existing registrations without a phone continue to work. The scoped staging list returns an empty phone for an older schema.
+
+No existing database has been inspected or changed as part of this work. Before an existing operational database can store phone numbers, EEP must approve a reviewed schema migration, verified backup and rollback/restore plan. Do not run a migration or deploy based on this prototype without the separately requested approval.
+
+A separate, unregistered assignment prototype checks the authenticated user, requires IT Support's case and surveyor to share a granted scope, validates an open case, active surveyor and future deadline, prevents duplicate assignment, and records the authenticated user ID in both task and event. It is exercised only with synthetic test databases. It has not been registered as an API endpoint or connected to the UI; the current demonstration assignment endpoint uses unverified actor names. A secure HTTP integration, concurrency review, audit review and end-to-end tests are still required before operational assignment can be enabled. No engineering decision or ArcGIS action is enabled.

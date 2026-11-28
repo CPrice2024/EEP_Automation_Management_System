@@ -1,0 +1,74 @@
+/* EEP_NAV_V1 -- scoped navigation layer. Does not modify existing styles. */
+.eep-paged .sidebar {height:100vh;position:sticky;top:0;overflow-y:auto;overflow-x:hidden;gap:0;padding-top:22px;padding-bottom:14px}
+.eep-paged .sidebar .brand {padding-bottom:18px}
+.eep-paged .sidebar .nav-section {margin-top:11px;padding:9px 14px 5px;font-size:10px;letter-spacing:1.15px}
+.eep-paged .sidebar .nav-link {padding:9px 12px;margin-bottom:2px;min-height:39px;font-size:12px;border-left:3px solid transparent;transition:background .14s}
+.eep-paged .sidebar .nav-link.active {border-left-color:#3ed3bc;background:#23415c;color:white;font-weight:700}
+.eep-paged .sidebar .nav-link:focus-visible {outline:2px solid #5eead4;outline-offset:-2px}
+.eep-paged .sidebar-bottom {margin-top:18px}
+.eep-paged .main-content {margin:0 auto;width:calc(100% - 238px);max-width:none;min-height:100vh}
+.eep-paged .main-content > .metrics,
+.eep-paged .main-content > .two-column,
+.eep-paged .main-content > .records,
+.eep-paged .main-content > .reviewer-panel,
+.eep-paged .main-content > .nav-module,
+.eep-paged .main-content > .nav-report-panel {display:none !important}
+.eep-paged[data-page="overview"] .main-content > .metrics {display:grid !important}
+.eep-paged[data-page="overview"] .main-content > .two-column,
+.eep-paged[data-page="map"] .main-content > .two-column,
+.eep-paged[data-page="submit"] .main-content > .two-column {display:grid !important;grid-template-columns:minmax(0,1fr)}
+.eep-paged[data-page="overview"] #new-submission,
+.eep-paged[data-page="map"] #new-submission,
+.eep-paged[data-page="submit"] #mapping {display:none !important}
+.eep-paged[data-page="assets"] .main-content > .records {display:block !important}
+.eep-paged[data-page="review"] .main-content > .reviewer-panel {display:block !important}
+.eep-paged[data-page="acceptance"] #acceptance-page,
+.eep-paged[data-page="relationships"] #relationships-page,
+.eep-paged[data-page="dispatch"] #dispatch-page {display:block !important}
+.eep-paged[data-page="reports"] #reports-page {display:block !important}
+.eep-paged .main-content > .topbar {align-items:center}
+.eep-paged .map-wrap {min-height:490px}
+.eep-paged .main-content > footer {margin-top:30px}
+.nav-report-panel{border:1px solid #e5eaf1;border-radius:14px;background:#fff;padding:25px}
+.nav-report-header h2{margin:0 0 8px;font-size:20px}
+.nav-report-header p,.nav-report-note{color:#61758d;font-size:13px}
+.nav-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:13px;margin-top:20px}
+.nav-report-link{background:#f6f9fc;border:1px solid #dfe7ef;padding:19px;border-radius:11px;text-decoration:none;color:#1c465c;font-weight:700;display:flex;justify-content:space-between;flex-direction:column;gap:13px}
+.nav-report-link:hover{border-color:#168e95;background:#eefaf8}
+.nav-report-link span{color:#70839b;font-size:11px;font-weight:500}
+@media(max-width:1000px){.eep-paged .sidebar{min-width:190px;width:190px}.eep-paged .main-content{width:calc(100% - 190px);padding:23px}}
+@media(max-width:700px){.eep-paged{display:block}.eep-paged .sidebar{width:100%;height:auto;max-height:245px;position:relative;overflow-y:auto}.eep-paged .sidebar .brand{padding-bottom:6px}.eep-paged .sidebar .nav-section{margin-top:4px}.eep-paged .sidebar .nav-link{display:inline-flex;margin-right:5px}.eep-paged .sidebar-bottom{display:none}.eep-paged .main-content{width:100%;padding:18px}.eep-paged .main-content > .topbar{flex-direction:column}.eep-paged .main-content > .topbar .header-side{flex-wrap:wrap}}
+
+/* EEP_STAGE11_ASSET_INTELLIGENCE */
+.eep-paged[data-page="intelligence"] #intelligence-page{display:block!important}
+
+/* EEP_STAGE12_QC_ROUTING */
+.eep-paged[data-page="routing"] #routing-page{display:block!important}
+
+/* EEP_STAGE13_RESPONSE_MONITORING */
+.eep-paged[data-page="response"] #response-page{display:block!important}
+
+/* EEP_STAGE14_FIELD_OPERATIONS */
+.eep-paged[data-page="fieldops"] #fieldops-page{display:block!important}
+
+/* EEP_ADDIS_REGISTRY_V1 - reference dataset workspaces */
+.eep-paged[data-page="ref-substations"] #ref-substations-page,
+.eep-paged[data-page="ref-towers"] #ref-towers-page,
+.eep-paged[data-page="ref-network"] #ref-network-page,
+.eep-paged[data-page="ref-qc"] #ref-qc-page {display:block!important}
+
+/* EEP_RECONCILIATION_V1 */
+.eep-paged[data-page="reconciliation"] #reconciliation-page{display:block!important}
+.eep-paged[data-page="surveyors"] #surveyors-page{display:block!important}
+.eep-paged[data-page="tasks"] #tasks-page{display:block!important}
+
+/* Group existing workspaces without changing their hash URLs. */
+.eep-paged .sidebar nav {width:100%}
+.eep-paged .nav-unavailable {display:block;padding:9px 15px;color:#bdcbd8;font-size:12px;line-height:1.4}
+@media(max-width:700px){
+  .eep-paged .sidebar{max-height:none;overflow:visible}
+  .eep-paged .sidebar nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:5px 12px}
+  .eep-paged .sidebar .nav-section{display:block;margin-top:5px;padding-left:8px}
+  .eep-paged .sidebar .nav-link{display:block;margin:0;min-height:0;padding:8px}
+  .eep-paged .nav-unavailable{padding:8px}
+}

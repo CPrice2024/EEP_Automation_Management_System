@@ -1,0 +1,24 @@
+EEP-SEMS Stage 7: Read-only engineering QA reports
+
+PREREQUISITE: Install and verify Stage 6 first. This add-on imports relationship_registry.py and its SQLite tables.
+
+1) Shut down FastAPI with Ctrl+C.
+2) Back up backend/main.py and backend/eep_sems.db using the SQLite backup API (do not copy a live .db).
+3) Extract this ZIP into C:\Users\hp\Desktop\EEP-SEMS-Automation with folder structure retained.
+4) Add these lines ONCE at the end of backend/main.py:
+
+from stage7_reporting import router as stage7_router
+app.include_router(stage7_router)
+
+5) Restart FastAPI:
+cd "$env:USERPROFILE\Desktop\EEP-SEMS-Automation"
+& ".\backend\.venv\Scripts\python.exe" -m uvicorn main:app --app-dir backend --reload --reload-dir backend
+
+6) Review:
+http://127.0.0.1:8000/api/engineering-report/summary
+http://127.0.0.1:8000/api/engineering-report/records
+http://127.0.0.1:8000/api/engineering-report/csv
+
+Note: all report endpoints are read-only and should remain LOCALHOST-ONLY.
+Reference registries remain DRAFT. No reviewer authentication, production publication, or ArcGIS write-back.
+Do not claim EEP authorization for any demo data.

@@ -1,0 +1,5 @@
+﻿# Stage 4 task filters update
+
+The scoped task list now supports server-side search by task ID, case ID, surveyor ID or case title, filtering by recorded task status, and an overdue-only view. Pagination and the existing rule requiring a shared authorized case-and-surveyor scope still apply. Search treats wildcard characters literally. The overdue filter uses SQLite's current UTC time and excludes demo-closed tasks; records with invalid or missing deadlines are not considered overdue.
+
+The sample-only task assignment and progress workflow remains available as described in `STAGE4_TASK_MVP_20261126.md`. Engineering review and acceptance remain disabled. Operational task creation, assignment, progress writes and additional status transitions are not complete or enabled in this staging workflow. The default application remains unauthenticated. Browser-level testing and independent security review are outstanding; EEP must verify operational scopes and designate reviewers. No database migration, operational data change or deployment was performed.

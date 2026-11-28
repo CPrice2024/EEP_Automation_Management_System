@@ -1,0 +1,39 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.pyc
+__pycache__/
+.venv/
+backend/.venv/
+node_modules/
+frontend/node_modules/
+frontend/dist/
+backups/
+security_audit_output/
+*.log
+
+# Local dependencies, editor state, and generated test screenshots.
+auth_test_deps/
+test_deps*/
+.vscode/
+docs/pitch_screenshots/
+
+# Local certificates and imported source reports can contain sensitive data.
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite-*
+*.sqlite3-*
+/IMPORT_EXCEPTIONS.csv
+/IMPORT_SUMMARY.json
+
+# Historical source snapshots remain on disk but are not part of the release.
+*.bak
+backend/*_backup.py
+backend/*_before_stage*.py
+frontend/src/*_backup.txt
