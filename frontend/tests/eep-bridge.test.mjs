@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { bridge } from '../api/eep-bridge.mjs'
+import handler, { bridge } from '../api/eep-bridge.mjs'
 
 const settings = { EEP_PROXY_SECRET: 'a'.repeat(64), EEP_RENDER_URL: 'https://example.onrender.com' }
 
@@ -44,4 +44,23 @@ test('identifies configuration issues without exposing values', async () => {
   const result = await invalidUrl.text()
   assert.match(result, /EEP_RENDER_URL/)
   assert.doesNotMatch(result, /password/)
+})
+
+test('Vercel request context is not mistaken for environment settings', async () => {
+  const oldSecret = process.env.EEP_PROXY_SECRET
+  const oldUrl = process.env.EEP_RENDER_URL
+  const oldFetch = globalThis.fetch
+  process.env.EEP_PROXY_SECRET = settings.EEP_PROXY_SECRET
+  process.env.EEP_RENDER_URL = settings.EEP_RENDER_URL
+  globalThis.fetch = async () => new Response('{}', { status: 401 })
+  try {
+    const request = new Request('https://example.vercel.app/api/eep-bridge?__eep_path=auth/local/session')
+    assert.equal((await handler.fetch(request, { waitUntil() {} })).status, 401)
+  } finally {
+    if (oldSecret === undefined) delete process.env.EEP_PROXY_SECRET
+    else process.env.EEP_PROXY_SECRET = oldSecret
+    if (oldUrl === undefined) delete process.env.EEP_RENDER_URL
+    else process.env.EEP_RENDER_URL = oldUrl
+    globalThis.fetch = oldFetch
+  }
 })

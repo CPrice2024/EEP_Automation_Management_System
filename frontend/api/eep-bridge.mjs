@@ -46,4 +46,5 @@ export async function bridge(request, settings = process.env, send = fetch) {
   }
 }
 
-export default { fetch: bridge }
+// Vercel supplies a second request-context argument; do not pass it as settings.
+export default { fetch(request) { return bridge(request) } }
