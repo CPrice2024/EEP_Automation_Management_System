@@ -1,0 +1,31 @@
+﻿.relationship-trigger { display:inline-flex; align-items:center; gap:8px; white-space:nowrap }
+.relationship-dialog { width:min(1050px,calc(100vw - 32px)); max-width:none; max-height:calc(100dvh - 32px); padding:0; border:1px solid rgba(133,158,169,.4); border-radius:22px; color:#173948; background:rgba(249,252,253,.88); box-shadow:0 26px 90px rgba(0,20,29,.35); backdrop-filter:blur(24px); overflow:auto }
+.relationship-dialog::backdrop { background:rgba(5,16,22,.56); backdrop-filter:blur(8px) }
+.relationship-dialog-inner { position:relative; padding:32px }
+.relationship-close { position:absolute; top:22px; right:22px; z-index:1; display:grid; place-items:center; width:40px; height:40px; padding:0; border:1px solid rgba(127,149,159,.4); border-radius:12px; background:rgba(255,255,255,.55); color:inherit; cursor:pointer }
+.relationship-dialog .relationship-heading { padding-right:48px }
+.relationship-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; margin-bottom:20px }
+.relationship-heading h2 { margin:5px 0 0; font-size:1.5rem }
+.relationship-kicker { color:#006d92; font-size:.7rem; font-weight:800; letter-spacing:.12em }
+.relationship-count { padding:7px 12px; border-radius:99px; background:rgba(0,109,146,.1); color:#006d92; font-size:.8rem; font-weight:700; white-space:nowrap }
+.relationship-canvas { overflow:auto; max-height:min(54dvh,600px); border:1px solid rgba(120,145,156,.25); border-radius:16px; background-color:rgba(234,242,245,.65); background-image:radial-gradient(rgba(87,124,139,.24) 1px, transparent 1px); background-size:20px 20px }
+.relationship-canvas svg { display:block; width:100% }
+.relationship-line { stroke:#4b9bb5; stroke-width:2; stroke-dasharray:6 4; fill:none }
+.relationship-canvas marker path { fill:#4b9bb5 }
+.relationship-node { cursor:pointer; outline:none }
+.relationship-node circle { fill:#fff; stroke:#006d92; stroke-width:2 }
+.relationship-node:hover circle, .relationship-node:focus circle, .relationship-node.is-selected circle { fill:#006d92; stroke:#71c8e3; stroke-width:4 }
+.relationship-node-symbol { fill:#006d92; font-size:17px }
+.relationship-node:hover .relationship-node-symbol, .relationship-node:focus .relationship-node-symbol, .relationship-node.is-selected .relationship-node-symbol { fill:white }
+.relationship-node-label { fill:#244555; font-size:12px; font-weight:700 }
+.relationship-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px; color:#627985; font-size:.78rem }
+.relationship-selection { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; margin-top:16px; padding:14px 16px; border:1px solid rgba(0,109,146,.2); border-radius:12px; background:rgba(0,109,146,.06); font-size:.85rem }
+.relationship-empty { min-height:240px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:12px; padding:25px; border:1px dashed rgba(120,145,156,.4); border-radius:16px; text-align:center; color:#637b86 }
+.stage2-shell[data-theme='night'] .relationship-dialog { color:#e3edf0; background:rgba(20,25,28,.9) }
+.stage2-shell[data-theme='night'] .relationship-close { background:rgba(255,255,255,.07) }
+.stage2-shell[data-theme='night'] .relationship-canvas { background-color:rgba(10,15,18,.65) }
+.stage2-shell[data-theme='night'] .relationship-node circle { fill:#222c30 }
+.stage2-shell[data-theme='night'] .relationship-node:hover circle, .stage2-shell[data-theme='night'] .relationship-node:focus circle, .stage2-shell[data-theme='night'] .relationship-node.is-selected circle { fill:#006d92 }
+.stage2-shell[data-theme='night'] .relationship-node-label { fill:#d7e4e8 }
+.stage2-shell[data-theme='night'] .relationship-meta, .stage2-shell[data-theme='night'] .relationship-empty { color:#b3c6cd }
+@media (max-width:600px) { .relationship-dialog-inner { padding:22px 16px } .relationship-heading { align-items:flex-start; flex-direction:column } .relationship-trigger span { display:none } }

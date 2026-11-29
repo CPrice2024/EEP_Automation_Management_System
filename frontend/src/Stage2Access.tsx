@@ -14,6 +14,7 @@ import { listSurveyors } from './services/surveyors'
 import './Stage2Access.css'
 import MainLayout from './components/Layout/MainLayout'
 import Header from './components/Layout/Header'
+import { RelationshipOverlay } from './components/Assets/RelationshipGraph'
 import OwnerCredit from './components/Layout/OwnerCredit'
 import { LoadingSkeleton } from './components/Shared/LoadingSkeleton'
 import { TaskListPage as TaskRegister, TaskAssignmentPage as AssignmentDemo } from './pages/Tasks'
@@ -152,6 +153,7 @@ export default function Stage2Access() {
       return next
     })
   }
+  const [relationshipsOpen, setRelationshipsOpen] = useState(false)
   const secure = window.location.protocol === 'https:'
   const [session, setSession] = useState<Session | null>(null)
   const [checking, setChecking] = useState(secure)
@@ -211,7 +213,8 @@ export default function Stage2Access() {
       <OwnerCredit />
     </div>
   </main>
-  return <main className="stage2-shell" data-theme={theme}><Header session={session} theme={theme} onToggleTheme={toggleTheme} />
+  return <main className="stage2-shell" data-theme={theme}><Header session={session} theme={theme} onToggleTheme={toggleTheme} onOpenRelationships={() => setRelationshipsOpen(true)} />
+    {relationshipsOpen && <RelationshipOverlay onClose={() => setRelationshipsOpen(false)} />}
     <div className="stage2-content stage2-content-workspace">{error && <p className="stage2-error" role="alert">{error}</p>}<ScopedWorkspace session={session} onLogout={() => void logout()} busy={busy} onPasswordChanged={() => { setSession(null); setNotice('Password changed. Sign in again.') }} /></div>
   </main>
 }

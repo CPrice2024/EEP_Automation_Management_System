@@ -46,9 +46,22 @@ def main():
                     page.route('**/api/**', lambda route: route.fulfill(json=(
                         {'sample_only': True, 'persistent': True} if route.request.url.endswith('/assignment-status')
                         else {'items': [], 'total': 0, 'limit': 100, 'offset': 0})))
+                    page.route('**/api/secure-dispatch/asset-relationships?*', lambda route: route.fulfill(json={'total': 1, 'items': [{'relationship_guid': 'link-1', 'from_asset_guid': 'a', 'to_asset_guid': 'b', 'relationship_type': 'connected_to', 'verification_status': 'UNVERIFIED'}]}))
+                    page.route('**/api/secure-dispatch/assets?*', lambda route: route.fulfill(json={'total': 2, 'items': [{'id': 'a', 'substation': 'Station A', 'asset_code': 'A'}, {'id': 'b', 'substation': 'Station B', 'asset_code': 'B'}]}))
                     page.goto(f'https://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
                     nav = page.get_by_role('navigation', name='Workspace pages')
                     nav.get_by_role('link', name='Overview', exact=True).wait_for()
+                    trigger = page.get_by_role('button', name='Open asset relationship map')
+                    trigger.click()
+                    dialog = page.get_by_role('dialog', name='Asset relationship map')
+                    dialog.get_by_role('button', name='Show Station A').click()
+                    dialog.get_by_text('1 connected links').wait_for()
+                    if dialog.locator('svg line').count() != 1:
+                        raise AssertionError(f'Relationship line missing for {role}')
+                    page.keyboard.press('Escape')
+                    dialog.wait_for(state='hidden')
+                    if not trigger.evaluate('(element) => document.activeElement === element'):
+                        raise AssertionError(f'Focus not restored for {role}')
                     admin = nav.get_by_role('link', name='IT Support management', exact=True)
                     if admin.count() != (1 if role == 'ADMIN' else 0):
                         raise AssertionError(f'Incorrect administration link for {role}')
