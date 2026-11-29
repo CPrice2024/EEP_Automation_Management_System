@@ -14,7 +14,7 @@ import { listSurveyors } from './services/surveyors'
 import './Stage2Access.css'
 import MainLayout from './components/Layout/MainLayout'
 import Header from './components/Layout/Header'
-import { RelationshipOverlay } from './components/Assets/RelationshipGraph'
+import SubstationDiagram from './components/Assets/SubstationDiagram'
 import OwnerCredit from './components/Layout/OwnerCredit'
 import { LoadingSkeleton } from './components/Shared/LoadingSkeleton'
 import { TaskListPage as TaskRegister, TaskAssignmentPage as AssignmentDemo } from './pages/Tasks'
@@ -214,7 +214,7 @@ export default function Stage2Access() {
     </div>
   </main>
   return <main className="stage2-shell" data-theme={theme}><Header session={session} theme={theme} onToggleTheme={toggleTheme} onOpenRelationships={() => setRelationshipsOpen(true)} />
-    {relationshipsOpen && <RelationshipOverlay onClose={() => setRelationshipsOpen(false)} />}
+    {relationshipsOpen && <SubstationDiagram onClose={() => setRelationshipsOpen(false)} />}
     <div className="stage2-content stage2-content-workspace">{error && <p className="stage2-error" role="alert">{error}</p>}<ScopedWorkspace session={session} onLogout={() => void logout()} busy={busy} onPasswordChanged={() => { setSession(null); setNotice('Password changed. Sign in again.') }} /></div>
   </main>
 }

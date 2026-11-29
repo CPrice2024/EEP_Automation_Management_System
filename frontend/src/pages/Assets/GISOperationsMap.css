@@ -15,3 +15,9 @@
 .stage2-shell[data-theme='night'] .gis-asset-overlay{background:rgba(20,25,27,.88);border-color:rgba(208,231,235,.24);box-shadow:0 16px 42px rgba(0,0,0,.45)}.stage2-shell[data-theme='night'] .gis-asset-overlay .gis-detail-grid div{background:rgba(63,73,76,.65)}
 .gis-directory{margin-top:14px;max-height:none;border:1px solid #dce5e9;border-radius:12px;background:#fff}.gis-directory summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-weight:700;list-style:none}.gis-directory summary::-webkit-details-marker{display:none}.gis-directory summary::before{content:'+';color:#006d92;font-size:20px}.gis-directory[open] summary::before{content:'−'}.gis-directory summary .gis-side-count{margin-left:auto}.gis-directory .gis-side-heading{margin-top:18px}.gis-directory .gis-station-list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.stage2-shell[data-theme='night'] .gis-directory{background:#1a1c1e;border-color:#373a3b}
 @media(max-width:600px){.gis-map-view{height:480px}.stage2-shell .gis-asset-overlay{top:56px;right:10px;width:calc(100% - 20px);max-height:calc(100% - 86px);padding:14px}.gis-asset-overlay .gis-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Pulses mark locations only; the animation does not represent operational status. */
+.gis-pulses { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:1; }
+.gis-pulse { position:absolute; width:18px; height:18px; border:2px solid rgba(85,214,245,.9); border-radius:50%; transform:translate(-50%,-50%); box-shadow:0 0 12px rgba(50,192,227,.5); animation:gis-location-pulse 2.8s ease-out infinite; }
+@keyframes gis-location-pulse { 0% { opacity:.8; transform:translate(-50%,-50%) scale(.85); } 75%, 100% { opacity:0; transform:translate(-50%,-50%) scale(2.2); } }
+@media (prefers-reduced-motion: reduce) { .gis-pulse { animation:none; opacity:.55; } }

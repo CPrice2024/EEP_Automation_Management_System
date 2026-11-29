@@ -46,22 +46,29 @@ def main():
                     page.route('**/api/**', lambda route: route.fulfill(json=(
                         {'sample_only': True, 'persistent': True} if route.request.url.endswith('/assignment-status')
                         else {'items': [], 'total': 0, 'limit': 100, 'offset': 0})))
-                    page.route('**/api/secure-dispatch/asset-relationships?*', lambda route: route.fulfill(json={'total': 1, 'items': [{'relationship_guid': 'link-1', 'from_asset_guid': 'a', 'to_asset_guid': 'b', 'relationship_type': 'connected_to', 'verification_status': 'UNVERIFIED'}]}))
-                    page.route('**/api/secure-dispatch/assets?*', lambda route: route.fulfill(json={'total': 2, 'items': [{'id': 'a', 'substation': 'Station A', 'asset_code': 'A'}, {'id': 'b', 'substation': 'Station B', 'asset_code': 'B'}]}))
                     page.goto(f'https://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
                     nav = page.get_by_role('navigation', name='Workspace pages')
                     nav.get_by_role('link', name='Overview', exact=True).wait_for()
-                    trigger = page.get_by_role('button', name='Open asset relationship map')
+                    trigger = page.get_by_role('button', name='Open substation diagram')
                     trigger.click()
-                    dialog = page.get_by_role('dialog', name='Asset relationship map')
-                    dialog.get_by_role('button', name='Show Station A').click()
-                    dialog.get_by_text('1 connected links').wait_for()
-                    if dialog.locator('svg line').count() != 1:
-                        raise AssertionError(f'Relationship line missing for {role}')
+                    dialog = page.get_by_role('dialog', name='Substation diagram')
+                    component = dialog.get_by_role('button', name='Power transformer')
+                    component.hover()
+                    component.get_by_text('Power transformer').wait_for(state='visible')
+                    component.click()
+                    dialog.get_by_text('Power transformer', exact=True).last.wait_for()
                     page.keyboard.press('Escape')
                     dialog.wait_for(state='hidden')
                     if not trigger.evaluate('(element) => document.activeElement === element'):
                         raise AssertionError(f'Focus not restored for {role}')
+                    if role == 'ADMIN':
+                        page.evaluate("window.location.hash = '#gis-map'")
+                        page.get_by_role('heading', name='GIS Operations Map').wait_for()
+                        basemap = page.get_by_label('Basemap')
+                        if basemap.input_value() != 'dark':
+                            raise AssertionError('Dark basemap is not selected by default')
+                        basemap.select_option('gray')
+                        basemap.select_option('dark')
                     admin = nav.get_by_role('link', name='IT Support management', exact=True)
                     if admin.count() != (1 if role == 'ADMIN' else 0):
                         raise AssertionError(f'Incorrect administration link for {role}')

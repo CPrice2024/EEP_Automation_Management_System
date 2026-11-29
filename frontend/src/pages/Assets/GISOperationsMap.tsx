@@ -3,6 +3,7 @@ import Map from '@arcgis/core/Map.js'
 import MapView from '@arcgis/core/views/MapView.js'
 import GraphicsLayer from '@arcgis/core/layers/GraphicsLayer.js'
 import Graphic from '@arcgis/core/Graphic.js'
+import Point from '@arcgis/core/geometry/Point.js'
 import TileLayer from '@arcgis/core/layers/TileLayer.js'
 import Basemap from '@arcgis/core/Basemap.js'
 import { LocateFixed, MapPin, Search, X } from 'lucide-react'
@@ -17,6 +18,7 @@ type Surveyor = { staff_id: string; display_name: string; phone?: string | null 
 type SurveyorPage = { total: number; items: Surveyor[] }
 type Tab = 'overview' | 'assets' | 'work' | 'qc'
 const basemaps = {
+  dark: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer',
   gray: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer',
   satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer',
 } as const
@@ -37,7 +39,8 @@ export default function GISOperationsMap() {
   const [basemapError, setBasemapError] = useState('')
   const [mapReady, setMapReady] = useState(false)
   const [mode, setMode] = useState<'scoped' | 'demo'>('scoped')
-  const [basemap, setBasemap] = useState<'gray' | 'satellite'>('gray')
+  const [basemap, setBasemap] = useState<'dark' | 'gray' | 'satellite'>('dark')
+  const [pulses, setPulses] = useState<{ id: string; x: number; y: number }[]>([])
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('overview')
@@ -70,7 +73,7 @@ export default function GISOperationsMap() {
   useEffect(() => {
     if (!container.current) return
     const layer = new GraphicsLayer()
-    const map = new Map({ basemap: new Basemap({ baseLayers: [new TileLayer({ url: basemaps.gray })] }), layers: [layer] })
+    const map = new Map({ basemap: new Basemap({ baseLayers: [new TileLayer({ url: basemaps.dark })] }), layers: [layer] })
     const view = new MapView({ container: container.current, map, ...addisView })
     viewRef.current = view; layerRef.current = layer
     let alive = true
@@ -99,17 +102,38 @@ export default function GISOperationsMap() {
   }, [basemap])
 
   const visible = useMemo(() => (mode === 'demo' ? demo : records || []).filter(item => `${item.substation || ''} ${item.asset_code || ''} ${item.asset_type || ''}`.toLowerCase().includes(search.trim().toLowerCase())), [mode, records, search])
-  const located = visible.filter(validPosition)
-  const missing = visible.filter(item => !validPosition(item))
+  const located = useMemo(() => visible.filter(validPosition), [visible])
+  const missing = useMemo(() => visible.filter(item => !validPosition(item)), [visible])
   const selected = visible.find(item => item.id === selectedId) || null
   useEffect(() => {
     const layer = layerRef.current
     if (!layer) return
     layer.removeAll()
     layer.addMany(located.map(item => new Graphic({ geometry: { type: 'point', longitude: item.longitude, latitude: item.latitude },
-      symbol: { type: 'simple-marker', style: 'circle', color: item.id === selectedId ? '#006d92' : '#526674', size: item.id === selectedId ? 17 : 12,
+      symbol: { type: 'simple-marker', style: 'circle', color: item.id === selectedId ? '#54d5f1' : '#25a7c9', size: item.id === selectedId ? 17 : 12,
         outline: { color: '#ffffff', width: item.id === selectedId ? 3 : 2 } }, attributes: { stationId: item.id } })))
   }, [located, selectedId, mapReady])
+
+  useEffect(() => {
+    const view = viewRef.current
+    if (!view || !mapReady) return
+    let frame = 0
+    const update = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const points = located.filter(item => !item.asset_type || item.asset_type.toLowerCase() === 'substation').flatMap(item => {
+          const position = view.toScreen(new Point({ longitude: item.longitude, latitude: item.latitude }))
+          return position && position.x >= -20 && position.y >= -20 && position.x <= view.width + 20 && position.y <= view.height + 20
+            ? [{ id: item.id, x: position.x, y: position.y }] : []
+        })
+        setPulses(points)
+      })
+    }
+    const extentHandle = view.watch('extent', update)
+    const sizeHandle = view.watch('size', update)
+    update()
+    return () => { cancelAnimationFrame(frame); extentHandle.remove(); sizeHandle.remove() }
+  }, [located, mapReady])
 
   useEffect(() => {
     if (!selectedId) return
@@ -129,10 +153,10 @@ export default function GISOperationsMap() {
       <div className="gis-mode" aria-label="Data source"><button type="button" aria-pressed={mode === 'scoped'} className={mode === 'scoped' ? 'is-active' : ''} onClick={() => changeMode('scoped')}>Scoped data</button><button type="button" aria-pressed={mode === 'demo'} className={mode === 'demo' ? 'is-active' : ''} onClick={() => changeMode('demo')}>Demo data</button></div></div>
     {mode === 'scoped' && error && <div className="stage2-error" role="alert">{error} <button type="button" className="stage2-button-secondary" onClick={() => setRetry(value => value + 1)}>Try again</button></div>}
     {basemapError && <p className="stage2-error" role="alert">{basemapError}</p>}
-    <div className="gis-toolbar"><label className="gis-search">Search assets<span className="gis-search-control"><Search size={17} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, type or asset code" />{search && <button type="button" className="gis-clear-search" aria-label="Clear search" onClick={() => setSearch('')}><X size={15} aria-hidden="true" /></button>}</span></label><label className="gis-basemap-select">Basemap<select value={basemap} onChange={event => setBasemap(event.target.value as 'gray' | 'satellite')}><option value="gray">Light gray</option><option value="satellite">Satellite</option></select></label><div className="gis-count"><strong>{located.length}</strong><span>mapped</span></div><div className="gis-count"><strong>{missing.length}</strong><span>without coordinates</span></div></div>
+    <div className="gis-toolbar"><label className="gis-search">Search assets<span className="gis-search-control"><Search size={17} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, type or asset code" />{search && <button type="button" className="gis-clear-search" aria-label="Clear search" onClick={() => setSearch('')}><X size={15} aria-hidden="true" /></button>}</span></label><label className="gis-basemap-select">Basemap<select value={basemap} onChange={event => setBasemap(event.target.value as 'dark' | 'gray' | 'satellite')}><option value="dark">Dark gray</option><option value="gray">Light gray</option><option value="satellite">Satellite</option></select></label><div className="gis-count"><strong>{located.length}</strong><span>mapped</span></div><div className="gis-count"><strong>{missing.length}</strong><span>without coordinates</span></div></div>
     {mode === 'scoped' && records && total > records.length && <p className="gis-map-note">Showing the first {records.length} of {total} accessible submissions.</p>}
     {mode === 'scoped' && !records && !error && <LoadingSkeleton kind="list" label="Loading substations" />}
-    <div className="gis-map-grid"><div className="gis-map-canvas"><div ref={container} className="gis-map-view" aria-label="Asset map" /><button type="button" className="gis-recenter" disabled={!mapReady} onClick={() => { void viewRef.current?.goTo(addisView).catch(() => {}) }}><LocateFixed size={16} aria-hidden="true" /> Addis Ababa</button>{!mapReady && !mapError && <div className="gis-map-overlay" role="status">Loading map…</div>}{mapError && <div className="gis-map-overlay stage2-error" role="alert">{mapError}</div>}
+    <div className="gis-map-grid"><div className="gis-map-canvas"><div ref={container} className="gis-map-view" aria-label="Asset map" /><div className="gis-pulses" aria-hidden="true">{pulses.map(pulse => <span key={pulse.id} className="gis-pulse" style={{ left: pulse.x, top: pulse.y }} />)}</div><button type="button" className="gis-recenter" disabled={!mapReady} onClick={() => { void viewRef.current?.goTo(addisView).catch(() => {}) }}><LocateFixed size={16} aria-hidden="true" /> Addis Ababa</button>{!mapReady && !mapError && <div className="gis-map-overlay" role="status">Loading map…</div>}{mapError && <div className="gis-map-overlay stage2-error" role="alert">{mapError}</div>}
     {selected && <section className="gis-details gis-asset-overlay" aria-label="Selected asset"><div className="gis-details-heading"><div><span className="stage2-eyebrow">{mode === 'demo' ? 'DEMO DATA' : 'UNVERIFIED LOCATION'}</span><h2>{selected.substation || selected.asset_code || 'Unnamed asset'}</h2><p>{selected.asset_type || 'Asset'} · {selected.asset_code}</p></div><button type="button" className="stage2-button-secondary" onClick={() => { setSelectedId(null); setDetails(false) }}>Close</button></div>
       <div className="gis-detail-grid"><div><span>Asset ID</span><strong>{selected.id || 'Not Available'}</strong></div><div><span>Voltage{selected.voltage_source === 'reference_remarks' ? ' · unverified reference' : ''}</span><strong>{selected.voltage_kv == null ? 'Not Available' : `${selected.voltage_kv} kV`}</strong></div><div><span>Location</span><strong>{validPosition(selected) ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)}` : 'Not Available'}</strong></div><div><span>Survey status</span><strong>Not Available</strong></div></div>
       <div className="gis-detail-grid"><div><span>Completion</span><strong>Not Available</strong></div><div><span>Assigned surveyors</span><strong>Not Available</strong></div><div><span>Active / pending tasks</span><strong>Not Available</strong></div><div><span>Open QC issues</span><strong>Not Available</strong></div></div>
