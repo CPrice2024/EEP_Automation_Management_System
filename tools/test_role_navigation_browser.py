@@ -37,10 +37,12 @@ def main():
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=str(chrome), headless=True)
                 for role in ('ADMIN', 'IT_SUPPORT'):
-                    browser_context = browser.new_context(ignore_https_errors=True, viewport={'width': 1280, 'height': 800})
+                    viewport = {'width': 390, 'height': 844} if role == 'IT_SUPPORT' else {'width': 1280, 'height': 800}
+                    browser_context = browser.new_context(ignore_https_errors=True, viewport=viewport)
                     page = browser_context.new_page()
                     page.route('**/auth/local/session', lambda route: route.fulfill(json={
                         'user_id': 'synthetic', 'role': role, 'csrf_token': 'synthetic'}))
+                    page.route('**/auth/local/logout', lambda route: route.fulfill(json={'status': 'signed_out'}))
                     page.route('**/api/**', lambda route: route.fulfill(json=(
                         {'sample_only': True, 'persistent': True} if route.request.url.endswith('/assignment-status')
                         else {'items': [], 'total': 0, 'limit': 100, 'offset': 0})))
@@ -60,6 +62,19 @@ def main():
                         page.get_by_role('heading', name='Operations overview', exact=True).wait_for()
                         if page.get_by_role('heading', name='Administration', exact=True).count():
                             raise AssertionError('Support account opened administration')
+                    nav.get_by_role('link', name='Profile', exact=True).click()
+                    page.get_by_role('heading', name='Profile', exact=True).wait_for()
+                    page.get_by_text('Administrator' if role == 'ADMIN' else 'IT Support', exact=True).first.wait_for()
+                    page.get_by_label('Current password').fill('synthetic current password')
+                    page.get_by_label('New password', exact=True).fill('synthetic password one')
+                    page.get_by_label('Confirm new password').fill('synthetic password two')
+                    page.get_by_role('button', name='Change password').click()
+                    page.get_by_text('New passwords do not match.').wait_for()
+                    page.get_by_role('button', name='Switch to night mode').click()
+                    signout = page.locator('aside').get_by_role('button', name='Sign out', exact=True)
+                    signout.wait_for(state='visible')
+                    signout.click()
+                    page.get_by_role('heading', name='Sign in', exact=True).wait_for()
                     browser_context.close()
                 browser.close()
             print('Role navigation passed for administrator and IT Support; API responses were simulated.')

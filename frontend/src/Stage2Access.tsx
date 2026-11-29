@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Activity, ClipboardList, KeyRound, LayoutDashboard, MapPinned, Settings2, UsersRound } from 'lucide-react'
+import { Activity, ClipboardList, UserRound, LayoutDashboard, MapPinned, Settings2, UsersRound } from 'lucide-react'
 import { ScopedResponseMonitoring as ResponseMonitoring } from './pages/FieldOperations'
 import { AssetSubmissions, GeographicReview, SubstationsPage, TowersPage, AssetRelationshipsPage } from './pages/Assets'
 import ReferenceReviewPage from './pages/Assets/ReferenceReviewPage'
@@ -30,7 +30,7 @@ function readWorkspacePage(): WorkspacePage {
   return (['overview', 'assets', 'substations', 'towers', 'transmission-lines', 'reference-qc', 'reconciliation', 'asset-relationships', 'qc', 'queue', 'map', 'gis-map', 'cases', 'surveyors', 'tasks', 'response', 'assignment', 'reports', 'evidence', 'modules', 'administration', 'security'] as const).find(page => page === name) || 'overview'
 }
 
-function ScopedWorkspace({ session, onPasswordChanged }: { session: Session; onPasswordChanged: () => void }) {
+function ScopedWorkspace({ session, onPasswordChanged, onLogout, busy }: { session: Session; onPasswordChanged: () => void; onLogout: () => void; busy: boolean }) {
   const subnavRef = useRef<HTMLElement | null>(null)
   const [cases, setCases] = useState<Case[]>([])
   const [surveyors, setSurveyors] = useState<Surveyor[]>([])
@@ -109,11 +109,11 @@ function ScopedWorkspace({ session, onPasswordChanged }: { session: Session; onP
     { id:'surveyors', label:'Field operations', icon:UsersRound },
     { id:'reports', label:'Workspace report', icon:ClipboardList },
     { id:'administration', label:'IT Support management', icon:Settings2 },
-    { id:'security', label:'Account security', icon:KeyRound },
+    { id:'security', label:'Profile', icon:UserRound },
   ]
   const links = allLinks.filter(link => canOpen(link.id))
   if (!canOpen('overview')) return <section className="stage2-panel"><p role="alert">This account does not have access to this workspace.</p></section>
-  return <MainLayout links={links} page={section?.id || page}><p className="stage2-notice">Staging only. Operational writes, engineering verification and ArcGIS synchronization remain disabled.</p>
+  return <MainLayout links={links} page={section?.id || page} onLogout={onLogout} busy={busy}>
     {section && <nav ref={subnavRef} className="stage2-subnav" aria-label={`${section.label} pages`}>{section.pages.filter(item => canOpen(item.id)).map(item =>
       <a key={item.id} href={`#${item.id}`} className={page === item.id ? 'is-active' : undefined} aria-current={page === item.id ? 'page' : undefined}>{item.label}</a>
     )}</nav>}
@@ -174,7 +174,7 @@ export default function Stage2Access() {
   async function login(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('')
     try { await request('/auth/local/login', { method: 'POST', body: { username, password } }); setPassword(''); setSession(await request<Session>('/auth/local/session')) }
-    catch { setPassword(''); setError('Sign-in failed. Check your credentials. If the local sample preview was restarted, an administrator must recreate sample accounts. Please try again.') }
+    catch { setPassword(''); setError('Sign-in failed. Check your credentials and try again.') }
     finally { setBusy(false) }
   }
   async function useCode(event: FormEvent<HTMLFormElement>) {
@@ -211,7 +211,7 @@ export default function Stage2Access() {
       <OwnerCredit />
     </div>
   </main>
-  return <main className="stage2-shell" data-theme={theme}><Header session={session} busy={busy} onLogout={() => void logout()} theme={theme} onToggleTheme={toggleTheme} />
-    <div className="stage2-content stage2-content-workspace">{error && <p className="stage2-error" role="alert">{error}</p>}<ScopedWorkspace session={session} onPasswordChanged={() => { setSession(null); setNotice('Password changed. Sign in again.') }} /></div>
+  return <main className="stage2-shell" data-theme={theme}><Header session={session} theme={theme} onToggleTheme={toggleTheme} />
+    <div className="stage2-content stage2-content-workspace">{error && <p className="stage2-error" role="alert">{error}</p>}<ScopedWorkspace session={session} onLogout={() => void logout()} busy={busy} onPasswordChanged={() => { setSession(null); setNotice('Password changed. Sign in again.') }} /></div>
   </main>
 }
