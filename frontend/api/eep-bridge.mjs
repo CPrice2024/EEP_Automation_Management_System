@@ -4,12 +4,13 @@ const error = (status, message) => new Response(JSON.stringify({ detail: message
 
 export async function bridge(request, settings = process.env, send = fetch) {
   const secret = settings.EEP_PROXY_SECRET || ''
+  if (!/^[a-f0-9]{64}$/.test(secret)) return error(503, 'Vercel EEP_PROXY_SECRET missing or invalid')
   let backend
-  try { backend = new URL(settings.EEP_RENDER_URL || '') } catch { return error(503, 'Backend not configured') }
-  if (!/^[a-f0-9]{64}$/.test(secret) || backend.protocol !== 'https:' ||
+  try { backend = new URL(settings.EEP_RENDER_URL || '') } catch { return error(503, 'Vercel EEP_RENDER_URL missing or invalid') }
+  if (backend.protocol !== 'https:' ||
       !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com$/.test(backend.hostname) ||
       backend.username || backend.password || backend.port || backend.pathname !== '/' || backend.search || backend.hash) {
-    return error(503, 'Backend not configured')
+    return error(503, 'Vercel EEP_RENDER_URL missing or invalid')
   }
   const incoming = new URL(request.url)
   const markers = incoming.searchParams.getAll('__eep_path')

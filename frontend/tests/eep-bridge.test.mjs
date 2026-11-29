@@ -33,3 +33,13 @@ test('preserves API filters and rejects unsafe destinations and paths', async ()
   assert.equal((await bridge(new Request('https://example.vercel.app/api/eep-bridge?__eep_path=api/../secret'), settings)).status, 400)
   assert.equal((await bridge(new Request('https://example.vercel.app/api/eep-bridge?__eep_path=api/a&__eep_path=api/b'), settings)).status, 400)
 })
+
+test('identifies configuration issues without exposing values', async () => {
+  const request = new Request('https://example.vercel.app/api/eep-bridge?__eep_path=auth/local/session')
+  const missingSecret = await bridge(request, { EEP_RENDER_URL: 'https://example.onrender.com' })
+  assert.equal((await missingSecret.json()).detail, 'Vercel EEP_PROXY_SECRET missing or invalid')
+  const invalidUrl = await bridge(request, { ...settings, EEP_RENDER_URL: 'https://user:password@example.onrender.com' })
+  const result = await invalidUrl.text()
+  assert.match(result, /EEP_RENDER_URL/)
+  assert.doesNotMatch(result, /password/)
+})
