@@ -6,16 +6,17 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 from atlas_preview_http import create_atlas_hosted_app, create_atlas_test_app
-from render_mvp import create_service, proxy_allowlist, main
+from render_mvp import create_service, main
 
 
 class HostedMVPTests(unittest.TestCase):
     def setUp(self):
         self.origin = 'https://example.vercel.app'
         self.host = 'eep-example.onrender.com'
+        self.secret = 'a' * 64
         self.app = create_atlas_hosted_app(MagicMock(), MagicMock(), origin=self.origin,
-                                           service_host=self.host)
-        self.client = TestClient(self.app, base_url=f'https://{self.host}')
+                                           service_host=self.host, proxy_secret=self.secret)
+        self.client = TestClient(self.app, base_url=f'https://{self.host}', headers={'x-eep-proxy-secret': self.secret})
         self.addCleanup(self.client.close)
 
     @patch('atlas_preview_http.atlas_mvp_sessions.login', return_value='test-session')
@@ -32,25 +33,22 @@ class HostedMVPTests(unittest.TestCase):
     def test_host_scheme_and_session_are_enforced(self):
         self.assertEqual(self.client.get('/api/secure-dispatch/assets').status_code, 401)
         self.assertEqual(self.client.get('/auth/local/session', headers={'host': 'wrong.onrender.com'}).status_code, 400)
-        with TestClient(self.app, base_url=f'http://{self.host}') as insecure:
-            self.assertEqual(insecure.get('/auth/local/session').status_code, 400)
+        with TestClient(self.app, base_url=f'http://{self.host}') as direct:
+            self.assertEqual(direct.get('/auth/local/session').status_code, 403)
+            self.assertEqual(direct.get('/auth/local/session', headers={'x-eep-proxy-secret': 'b' * 64}).status_code, 403)
         self.assertEqual(self.client.post('/api/preview/surveyors').status_code, 404)
 
     def test_hosted_validation_and_local_restriction(self):
         for origin in ('http://example.vercel.app', 'https://example.vercel.app/path',
                        'https://attacker.com', 'https://example.vercel.app:443'):
             with self.subTest(origin=origin), self.assertRaises(ValueError):
-                create_atlas_hosted_app(None, None, origin=origin, service_host=self.host)
+                create_atlas_hosted_app(None, None, origin=origin, service_host=self.host, proxy_secret=self.secret)
         with self.assertRaises(ValueError):
-            create_atlas_hosted_app(None, None, origin=self.origin, service_host='*.onrender.com')
+            create_atlas_hosted_app(None, None, origin=self.origin, service_host='*.onrender.com', proxy_secret=self.secret)
+        with self.assertRaises(ValueError):
+            create_atlas_hosted_app(None, None, origin=self.origin, service_host=self.host, proxy_secret='short')
         with self.assertRaises(ValueError):
             create_atlas_test_app(None, None, origin=self.origin)
-
-    def test_proxy_configuration_rejects_unrestricted_trust(self):
-        for invalid in ('', '*', '0.0.0.0/0', '::/0', 'not-an-ip'):
-            with self.subTest(value=invalid), self.assertRaises(ValueError):
-                proxy_allowlist(invalid)
-        self.assertEqual(proxy_allowlist('10.0.0.0/8, 127.0.0.1'), '10.0.0.0/8,127.0.0.1')
 
     @patch('render_mvp.open_atlas')
     def test_service_rejects_missing_configuration_before_database_access(self, connect):
@@ -79,9 +77,8 @@ class HostedMVPTests(unittest.TestCase):
         database.__getitem__.return_value.find_one.return_value = {'state': 'ready'}
         settings = {'EEP_ATLAS_DATABASE': 'eep_sems_mvp_test', 'EEP_ATLAS_NAMESPACE': 'pitchdemo',
                     'EEP_FRONTEND_ORIGIN': self.origin, 'RENDER_EXTERNAL_HOSTNAME': self.host,
-                    'EEP_TRUSTED_PROXY_IPS': '10.1.2.3'}
-        app, proxies = create_service(settings)
-        self.assertEqual(proxies, '10.1.2.3')
+                    'EEP_PROXY_SECRET': self.secret}
+        app = create_service(settings)
         metadata = database['mvp_preview_pitchdemo_metadata']
         metadata.find_one.assert_called_once_with({'_id': 'bootstrap', 'state': 'ready'})
         metadata.insert_one.assert_not_called()

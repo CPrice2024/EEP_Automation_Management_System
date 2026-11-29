@@ -97,7 +97,7 @@ def create_atlas_test_app(client, database, *, origin: str, sample_no_account_li
                              sample_no_account_limit=sample_no_account_limit, sample_dispatch=sample_dispatch)
 
 
-def create_atlas_hosted_app(client, database, *, origin: str, service_host: str):
+def create_atlas_hosted_app(client, database, *, origin: str, service_host: str, proxy_secret: str):
     """Create a restricted hosted MVP API for a single Vercel origin and Render host."""
     parsed = urlsplit(origin)
     if (parsed.scheme != 'https' or not parsed.hostname or parsed.netloc != parsed.hostname
@@ -106,18 +106,26 @@ def create_atlas_hosted_app(client, database, *, origin: str, service_host: str)
         raise ValueError('A single HTTPS Vercel origin is required')
     if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com', service_host or ''):
         raise ValueError('A single Render service host is required')
+    if not re.fullmatch(r'[a-f0-9]{64}', proxy_secret or ''):
+        raise ValueError('A 64-character hexadecimal proxy secret is required')
     return _create_atlas_app(client, database, origin=origin, allowed_host=service_host,
-                             sample_no_account_limit=False, sample_dispatch=False)
+                             sample_no_account_limit=False, sample_dispatch=False, proxy_secret=proxy_secret)
 
 
-def _create_atlas_app(client, database, *, origin, allowed_host, sample_no_account_limit, sample_dispatch):
+def _create_atlas_app(client, database, *, origin, allowed_host, sample_no_account_limit, sample_dispatch, proxy_secret=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.router.route_class = RedactedAuthRoute
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[allowed_host])
 
     @app.middleware('http')
     async def restrict_transport(request: Request, call_next):
-        if request.scope.get('scheme') != 'https' or request.scope.get('root_path', ''):
+        if request.scope.get('root_path', ''):
+            return Response(status_code=400, headers={'Cache-Control': 'no-store'})
+        if proxy_secret is not None:
+            supplied = request.headers.get('x-eep-proxy-secret', '')
+            if not re.fullmatch(r'[a-f0-9]{64}', supplied) or not hmac.compare_digest(supplied, proxy_secret):
+                return Response(status_code=403, headers={'Cache-Control': 'no-store'})
+        elif request.scope.get('scheme') != 'https':
             return Response(status_code=400, headers={'Cache-Control': 'no-store'})
         return await call_next(request)
 

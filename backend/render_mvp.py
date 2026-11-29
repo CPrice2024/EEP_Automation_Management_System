@@ -2,7 +2,6 @@
 
 No database initialization, migration, or production deployment is performed.
 """
-import ipaddress
 import os
 import re
 from contextlib import asynccontextmanager
@@ -18,21 +17,6 @@ class StartupConfigurationError(ValueError):
     """A safe, predefined startup diagnostic with no configuration values."""
 
 
-def proxy_allowlist(value):
-    """Require explicit proxy addresses; never trust all incoming proxies."""
-    entries = [entry.strip() for entry in value.split(',') if entry.strip()]
-    if not entries:
-        raise ValueError('Configure trusted proxy addresses')
-    for entry in entries:
-        try:
-            network = ipaddress.ip_network(entry, strict=False)
-        except ValueError:
-            raise ValueError('Invalid trusted proxy address') from None
-        if network.prefixlen == 0:
-            raise ValueError('A wildcard proxy network is not allowed')
-    return ','.join(entries)
-
-
 def create_service(settings):
     if settings.get('EEP_ATLAS_DATABASE') != 'eep_sems_mvp_test':
         raise StartupConfigurationError('Set EEP_ATLAS_DATABASE to eep_sems_mvp_test.')
@@ -42,14 +26,13 @@ def create_service(settings):
     origin = settings.get('EEP_FRONTEND_ORIGIN', '')
     service_host = settings.get('RENDER_EXTERNAL_HOSTNAME', '')
     # Validate the HTTP boundary before opening any database connection.
+    proxy_secret = settings.get('EEP_PROXY_SECRET', '')
+    if not re.fullmatch(r'[a-f0-9]{64}', proxy_secret):
+        raise StartupConfigurationError('Set EEP_PROXY_SECRET to a random 64-character lowercase hexadecimal value.')
     try:
-        create_atlas_hosted_app(None, None, origin=origin, service_host=service_host)
+        create_atlas_hosted_app(None, None, origin=origin, service_host=service_host, proxy_secret=proxy_secret)
     except ValueError:
         raise StartupConfigurationError('Check EEP_FRONTEND_ORIGIN and RENDER_EXTERNAL_HOSTNAME.') from None
-    try:
-        proxies = proxy_allowlist(settings.get('EEP_TRUSTED_PROXY_IPS', ''))
-    except ValueError:
-        raise StartupConfigurationError('Set EEP_TRUSTED_PROXY_IPS to verified Render ingress addresses; wildcard is not allowed.') from None
     try:
         client, database = open_atlas(environ=settings)
     except ValueError:
@@ -58,7 +41,7 @@ def create_service(settings):
         store = NamespacedStore(database, namespace)
         if not store.metadata.find_one({'_id': 'bootstrap', 'state': 'ready'}):
             raise StartupConfigurationError('The configured MVP namespace is not initialized or ready.')
-        app = create_atlas_hosted_app(client, store, origin=origin, service_host=service_host)
+        app = create_atlas_hosted_app(client, store, origin=origin, service_host=service_host, proxy_secret=proxy_secret)
 
         @asynccontextmanager
         async def lifespan(_app):
@@ -68,7 +51,7 @@ def create_service(settings):
                 client.close()
 
         app.router.lifespan_context = lifespan
-        return app, proxies
+        return app
     except Exception:
         client.close()
         raise
@@ -82,7 +65,7 @@ def main():
             raise StartupConfigurationError('PORT must be a valid port number.') from None
         if not 1 <= port <= 65535:
             raise StartupConfigurationError('PORT must be a valid port number.')
-        app, proxies = create_service(os.environ)
+        app = create_service(os.environ)
     except StartupConfigurationError as error:
         print(f'Hosted MVP startup failed: {error}')
         return 1
@@ -90,8 +73,7 @@ def main():
         # Do not expose connection strings or driver diagnostics in logs.
         print('Hosted MVP startup failed: check service configuration and database availability.')
         return 1
-    uvicorn.run(app, host='0.0.0.0', port=port, proxy_headers=True,
-                forwarded_allow_ips=proxies, access_log=False)
+    uvicorn.run(app, host='0.0.0.0', port=port, proxy_headers=False, access_log=False)
     return 0
 
 
