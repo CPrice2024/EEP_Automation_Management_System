@@ -54,7 +54,7 @@ def main():
                     dialog = page.get_by_role('dialog', name='Substation diagram')
                     component = dialog.get_by_role('button', name='Power transformer')
                     component.hover()
-                    component.get_by_text('Power transformer').wait_for(state='visible')
+                    dialog.get_by_text('Changes voltage levels between parts of the power network.').wait_for(state='visible')
                     component.click()
                     dialog.get_by_text('Power transformer', exact=True).last.wait_for()
                     page.keyboard.press('Escape')
