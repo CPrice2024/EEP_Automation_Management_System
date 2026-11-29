@@ -1,10 +1,12 @@
 import unittest
+import io
+from contextlib import redirect_stdout
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 
 from atlas_preview_http import create_atlas_hosted_app, create_atlas_test_app
-from render_mvp import create_service, proxy_allowlist
+from render_mvp import create_service, proxy_allowlist, main
 
 
 class HostedMVPTests(unittest.TestCase):
@@ -56,6 +58,19 @@ class HostedMVPTests(unittest.TestCase):
             create_service({'EEP_ATLAS_DATABASE': 'eep_sems_mvp_test', 'EEP_ATLAS_NAMESPACE': 'pitchdemo',
                             'EEP_FRONTEND_ORIGIN': self.origin, 'RENDER_EXTERNAL_HOSTNAME': self.host})
         connect.assert_not_called()
+
+    def test_startup_reports_missing_setting_without_values(self):
+        with patch.dict('os.environ', {'EEP_ATLAS_DATABASE': 'private-secret'}, clear=True), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(), 1)
+        self.assertIn('EEP_ATLAS_DATABASE', output.getvalue())
+        self.assertNotIn('private-secret', output.getvalue())
+
+    @patch('render_mvp.create_service', side_effect=RuntimeError('mongodb+srv://sensitive-data'))
+    def test_unexpected_startup_errors_do_not_expose_secrets(self, _service):
+        with patch.dict('os.environ', {}, clear=True), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(main(), 1)
+        self.assertNotIn('sensitive-data', output.getvalue())
+        self.assertIn('database availability', output.getvalue())
 
     @patch('render_mvp.open_atlas')
     def test_service_uses_existing_namespace_without_initializing_it(self, connect):

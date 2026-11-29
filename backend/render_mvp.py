@@ -14,6 +14,10 @@ from atlas_preview_http import create_atlas_hosted_app
 from atlas_test_launcher import NamespacedStore
 
 
+class StartupConfigurationError(ValueError):
+    """A safe, predefined startup diagnostic with no configuration values."""
+
+
 def proxy_allowlist(value):
     """Require explicit proxy addresses; never trust all incoming proxies."""
     entries = [entry.strip() for entry in value.split(',') if entry.strip()]
@@ -31,20 +35,29 @@ def proxy_allowlist(value):
 
 def create_service(settings):
     if settings.get('EEP_ATLAS_DATABASE') != 'eep_sems_mvp_test':
-        raise ValueError('Dedicated MVP test database required')
+        raise StartupConfigurationError('Set EEP_ATLAS_DATABASE to eep_sems_mvp_test.')
     namespace = settings.get('EEP_ATLAS_NAMESPACE', '')
     if not re.fullmatch(r'[a-z][a-z0-9_]{2,30}', namespace):
-        raise ValueError('Valid existing MVP namespace required')
+        raise StartupConfigurationError('Set EEP_ATLAS_NAMESPACE to the existing MVP namespace.')
     origin = settings.get('EEP_FRONTEND_ORIGIN', '')
     service_host = settings.get('RENDER_EXTERNAL_HOSTNAME', '')
     # Validate the HTTP boundary before opening any database connection.
-    create_atlas_hosted_app(None, None, origin=origin, service_host=service_host)
-    proxies = proxy_allowlist(settings.get('EEP_TRUSTED_PROXY_IPS', ''))
-    client, database = open_atlas(environ=settings)
+    try:
+        create_atlas_hosted_app(None, None, origin=origin, service_host=service_host)
+    except ValueError:
+        raise StartupConfigurationError('Check EEP_FRONTEND_ORIGIN and RENDER_EXTERNAL_HOSTNAME.') from None
+    try:
+        proxies = proxy_allowlist(settings.get('EEP_TRUSTED_PROXY_IPS', ''))
+    except ValueError:
+        raise StartupConfigurationError('Set EEP_TRUSTED_PROXY_IPS to verified Render ingress addresses; wildcard is not allowed.') from None
+    try:
+        client, database = open_atlas(environ=settings)
+    except ValueError:
+        raise StartupConfigurationError('Configure exactly one valid Atlas URI in Render Environment settings.') from None
     try:
         store = NamespacedStore(database, namespace)
         if not store.metadata.find_one({'_id': 'bootstrap', 'state': 'ready'}):
-            raise ValueError('Existing initialized MVP namespace required')
+            raise StartupConfigurationError('The configured MVP namespace is not initialized or ready.')
         app = create_atlas_hosted_app(client, store, origin=origin, service_host=service_host)
 
         @asynccontextmanager
@@ -63,10 +76,16 @@ def create_service(settings):
 
 def main():
     try:
-        port = int(os.environ.get('PORT', '10000'))
+        try:
+            port = int(os.environ.get('PORT', '10000'))
+        except ValueError:
+            raise StartupConfigurationError('PORT must be a valid port number.') from None
         if not 1 <= port <= 65535:
-            raise ValueError('Invalid port')
+            raise StartupConfigurationError('PORT must be a valid port number.')
         app, proxies = create_service(os.environ)
+    except StartupConfigurationError as error:
+        print(f'Hosted MVP startup failed: {error}')
+        return 1
     except Exception:
         # Do not expose connection strings or driver diagnostics in logs.
         print('Hosted MVP startup failed: check service configuration and database availability.')
