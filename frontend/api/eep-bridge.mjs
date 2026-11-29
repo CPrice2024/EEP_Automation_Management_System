@@ -4,7 +4,8 @@ const error = (status, message) => new Response(JSON.stringify({ detail: message
 
 export async function bridge(request, settings = process.env, send = fetch) {
   const secret = settings.EEP_PROXY_SECRET || ''
-  if (!/^[a-f0-9]{64}$/.test(secret)) return error(503, 'Vercel EEP_PROXY_SECRET missing or invalid')
+  if (!secret) return error(503, 'Vercel EEP_PROXY_SECRET is missing')
+  if (!/^[a-f0-9]{64}$/.test(secret)) return error(503, 'Vercel EEP_PROXY_SECRET has an invalid format')
   let backend
   try { backend = new URL(settings.EEP_RENDER_URL || '') } catch { return error(503, 'Vercel EEP_RENDER_URL missing or invalid') }
   if (backend.protocol !== 'https:' ||
