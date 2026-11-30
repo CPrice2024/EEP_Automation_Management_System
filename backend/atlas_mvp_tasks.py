@@ -58,6 +58,25 @@ def list_tasks(client, db, token, *, limit=50, offset=0, surveyor_id=None, statu
         total = db.tasks.count_documents(query, session=session)
         items = list(db.tasks.find(query, _FIELDS, session=session)
                      .sort([('assigned_at', -1), ('task_id', 1)]).skip(offset).limit(limit))
+        # Only resolve records referenced by tasks already authorized by the
+        # same-scope query above. Do not expose unrelated staff or assets.
+        case_ids = valid_ids([item.get('case_id') for item in items])
+        staff_ids = valid_ids([item.get('surveyor_id') for item in items])
+        cases = {row['case_id']: row for row in db.cases.find(
+            {'case_id': {'$in': case_ids}}, {'_id': 0, 'case_id': 1, 'title': 1, 'submission_id': 1}, session=session)} if case_ids else {}
+        staff = {row['staff_id']: row for row in db.staff.find(
+            {'staff_id': {'$in': staff_ids}}, {'_id': 0, 'staff_id': 1, 'display_name': 1}, session=session)} if staff_ids else {}
+        asset_ids = valid_ids([row.get('submission_id') for row in cases.values()])
+        assets = {row['id']: row for row in db.assets.find(
+            {'id': {'$in': asset_ids}}, {'_id': 0, 'id': 1, 'asset_code': 1, 'substation': 1}, session=session)} if asset_ids else {}
+        for item in items:
+            case = cases.get(item.get('case_id'), {})
+            surveyor = staff.get(item.get('surveyor_id'), {})
+            asset = assets.get(case.get('submission_id'), {})
+            item['case_title'] = case.get('title')
+            item['surveyor_name'] = surveyor.get('display_name')
+            item['asset_code'] = asset.get('asset_code')
+            item['asset_substation'] = asset.get('substation')
         return {'total': total, 'limit': limit, 'offset': offset, 'actor_identities_verified': False, 'items': items}
 
     with client.start_session() as session:

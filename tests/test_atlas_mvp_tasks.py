@@ -39,6 +39,29 @@ class AtlasTaskAccessTests(unittest.TestCase):
             list_tasks(self.client, self.db, 'token', status='invalid')
         self.client.start_session.assert_not_called()
 
+    def test_only_resolves_details_referenced_by_authorized_tasks(self):
+        self.db.tasks.count_documents.return_value = 1
+        self.db.tasks.find.return_value.sort.return_value.skip.return_value.limit.return_value = [
+            {'task_id': 'task-one', 'case_id': 'case-one', 'surveyor_id': 'staff-one'}]
+        self.db.cases.find.return_value = [{'case_id': 'case-one', 'title': 'Inspect', 'submission_id': 'asset-one'}]
+        self.db.staff.find.return_value = [{'staff_id': 'staff-one', 'display_name': 'Surveyor'}]
+        self.db.assets.find.return_value = [{'id': 'asset-one', 'asset_code': 'SS-001', 'substation': 'Station'}]
+        item = list_tasks(self.client, self.db, 'token')['items'][0]
+        self.assertEqual((item['case_title'], item['surveyor_name'], item['asset_code']), ('Inspect', 'Surveyor', 'SS-001'))
+        self.assertEqual(self.db.cases.find.call_args.args[0], {'case_id': {'$in': ['case-one']}})
+        self.assertEqual(self.db.staff.find.call_args.args[0], {'staff_id': {'$in': ['staff-one']}})
+        self.assertEqual(self.db.assets.find.call_args.args[0], {'id': {'$in': ['asset-one']}})
+
+    def test_missing_related_records_leave_safe_empty_details(self):
+        self.db.tasks.find.return_value.sort.return_value.skip.return_value.limit.return_value = [
+            {'task_id': 'task-one', 'case_id': 'case-one', 'surveyor_id': 'staff-one'}]
+        self.db.cases.find.return_value = []
+        self.db.staff.find.return_value = []
+        item = list_tasks(self.client, self.db, 'token')['items'][0]
+        self.assertIsNone(item['case_title'])
+        self.assertIsNone(item['asset_code'])
+        self.db.assets.find.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()
