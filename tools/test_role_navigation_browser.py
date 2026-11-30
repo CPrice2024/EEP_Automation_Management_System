@@ -40,6 +40,7 @@ def main():
                     viewport = {'width': 390, 'height': 844} if role == 'IT_SUPPORT' else {'width': 1280, 'height': 800}
                     browser_context = browser.new_context(ignore_https_errors=True, viewport=viewport)
                     page = browser_context.new_page()
+                    page.on('pageerror', lambda error: print('Browser error:', error, flush=True))
                     page.route('**/auth/local/session', lambda route: route.fulfill(json={
                         'user_id': 'synthetic', 'role': role, 'csrf_token': 'synthetic'}))
                     page.route('**/auth/local/logout', lambda route: route.fulfill(json={'status': 'signed_out'}))
@@ -76,8 +77,10 @@ def main():
                             planner.get_by_role('button', name='Show route').click()
                             planner.get_by_text('12.0 km').wait_for()
                             planner.get_by_text('Estimated drive: 30 min').wait_for()
+                            planner.get_by_role('button', name='Clear', exact=True).click()
+                            planner.get_by_text('12.0 km').wait_for(state='hidden')
                         else:
-                            planner.get_by_text('Road routing is not configured.', exact=False).wait_for()
+                            planner.get_by_text('Road routing is unavailable.', exact=False).wait_for()
                         basemap = page.get_by_label('Basemap')
                         if basemap.input_value() != 'dark':
                             raise AssertionError('Dark basemap is not selected by default')
