@@ -37,8 +37,8 @@ class NamespacedStore:
 
 
 def initialize_sample(database, store, password):
-    if not 12 <= len(password) <= 1024:
-        raise ValueError('Password must contain between 12 and 1024 characters')
+    if not 6 <= len(password) <= 1024:
+        raise ValueError('Password must contain between 6 and 1024 characters')
     if any(name.startswith(store.prefix) for name in database.list_collection_names()):
         raise ValueError('Namespace already exists; it will not be overwritten')
     store.metadata.insert_one({'_id': 'bootstrap', 'state': 'initializing'})

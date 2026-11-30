@@ -47,6 +47,13 @@ class AtlasAccountStorageTests(unittest.TestCase):
             create_support_account(self.client, self.db, 'admin', 'support@example.test', 'short')
         self.client.start_session.assert_not_called()
 
+    def test_accepts_six_character_password(self):
+        self.db.auth_sessions.find_one_and_update.return_value = {'user_id': 'admin', 'credential_version': 1}
+        self.db.auth_users.find_one_and_update.return_value = {'_id': 'admin'}
+        create_support_account(self.client, self.db, 'admin-token', 'support@example.test', 'abcdef')
+        self.db.auth_users.insert_one.assert_called_once()
+        self.assertNotEqual(self.db.auth_users.insert_one.call_args.args[0]['password_hash'], 'abcdef')
+
 
 if __name__ == '__main__':
     unittest.main()

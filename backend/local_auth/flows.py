@@ -154,8 +154,8 @@ def create_invitation(path: Path, session_token: str, username: str, lifetime: i
 
 
 def accept_invitation(path: Path, token: str, password: str):
-    if not 12 <= len(password) <= 1024:
-        raise ValueError('Password must contain between 12 and 1024 characters')
+    if not 6 <= len(password) <= 1024:
+        raise ValueError('Password must contain between 6 and 1024 characters')
     if not token or len(token) > 200:
         raise ValueError('Invalid or expired invitation')
     # Reject invalid tokens before expensive hashing. The transactional check
@@ -194,8 +194,8 @@ def logout(path: Path, session_token: str):
 
 def change_password(path: Path, session_token: str, current_password: str, new_password: str):
     """Change one's password after reauthentication, revoking all sessions."""
-    if not 12 <= len(new_password) <= 1024:
-        raise ValueError('Password must contain between 12 and 1024 characters')
+    if not 6 <= len(new_password) <= 1024:
+        raise ValueError('Password must contain between 6 and 1024 characters')
     with closing(sqlite3.connect(path, timeout=15)) as db:
         principal = _principal(db, session_token)
         if not principal:
@@ -254,7 +254,7 @@ def issue_admin_recovery(path: Path, session_token: str, current_password: str):
 
 def redeem_admin_recovery(path: Path, token: str, password: str):
     """Redeem one unexpired code and revoke every existing session."""
-    if not token or len(token) > 200 or not 12 <= len(password) <= 1024:
+    if not token or len(token) > 200 or not 6 <= len(password) <= 1024:
         raise ValueError('Invalid recovery request')
     with closing(sqlite3.connect(path, timeout=15)) as db:
         candidate = db.execute('''SELECT 1 FROM auth_admin_recovery r JOIN auth_users u ON u.id=r.user_id
@@ -357,8 +357,8 @@ def issue_support_reset(path: Path, session_token: str, user_id: str, lifetime: 
 
 
 def accept_support_reset(path: Path, token: str, password: str):
-    if not 12 <= len(password) <= 1024:
-        raise ValueError('Password must contain between 12 and 1024 characters')
+    if not 6 <= len(password) <= 1024:
+        raise ValueError('Password must contain between 6 and 1024 characters')
     if not token or len(token) > 200:
         raise ValueError('Invalid or expired reset')
     with closing(sqlite3.connect(path, timeout=15)) as db:

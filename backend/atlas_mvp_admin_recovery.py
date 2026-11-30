@@ -43,7 +43,7 @@ def issue_recovery(client, db, token, current_password):
 
 
 def redeem_recovery(client, db, token, password):
-    if not token or len(token) > 200 or not 12 <= len(password) <= 1024:
+    if not token or len(token) > 200 or not 6 <= len(password) <= 1024:
         raise ValueError('Invalid recovery')
     now = datetime.now(timezone.utc)
     if not _reserve_attempt(db, 'recovery-global', 60, 50, now) or not _reserve_attempt(db, 'recovery:' + _digest(token), 60, 5, now):

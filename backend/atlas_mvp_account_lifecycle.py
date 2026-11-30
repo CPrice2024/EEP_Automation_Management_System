@@ -58,7 +58,7 @@ def manage_support(client, db, token, user_id, action):
 
 
 def accept_reset(client, db, token, password):
-    if not token or len(token) > 200 or not 12 <= len(password) <= 1024:
+    if not token or len(token) > 200 or not 6 <= len(password) <= 1024:
         raise ValueError('Invalid reset')
     now = datetime.now(timezone.utc)
     if not _reserve_attempt(db, 'reset-global', 60, 50, now) or not _reserve_attempt(db, 'reset:' + _digest(token), 60, 5, now):

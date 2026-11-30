@@ -55,12 +55,12 @@ class InviteRequest(BaseModel):
 
 class ActivationRequest(BaseModel):
     token: str = Field(min_length=1, max_length=200)
-    password: str = Field(min_length=12, max_length=1024)
+    password: str = Field(min_length=6, max_length=1024)
 
 
 class PasswordChangeRequest(BaseModel):
     current_password: str = Field(min_length=1, max_length=1024)
-    new_password: str = Field(min_length=12, max_length=1024)
+    new_password: str = Field(min_length=6, max_length=1024)
 
 
 class RecoveryCodeRequest(BaseModel):

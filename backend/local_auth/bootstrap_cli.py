@@ -23,8 +23,8 @@ def main(argv=None):
     confirmation = getpass.getpass('Confirm password: ')
     if password != confirmation:
         parser.error('Passwords do not match')
-    if not 12 <= len(password) <= 1024:
-        parser.error('Password must contain between 12 and 1024 characters')
+    if not 6 <= len(password) <= 1024:
+        parser.error('Password must contain between 6 and 1024 characters')
     if not args.username.strip() or len(args.username.strip()) > 254:
         parser.error('A username of at most 254 characters is required')
     try:

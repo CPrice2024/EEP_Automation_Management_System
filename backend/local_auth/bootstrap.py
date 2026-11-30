@@ -38,8 +38,8 @@ def bootstrap_admin(path: Path, username: str, password: str) -> str:
     username = username.strip()
     if not username or len(username) > 254:
         raise ValueError('A username of at most 254 characters is required')
-    if len(password) < 12 or len(password) > 1024:
-        raise ValueError('Password must contain between 12 and 1024 characters')
+    if len(password) < 6 or len(password) > 1024:
+        raise ValueError('Password must contain between 6 and 1024 characters')
     password_hash = PasswordHasher().hash(password)
     user_id = str(uuid.uuid4())
     created_at = datetime.now(timezone.utc).isoformat()

@@ -18,7 +18,7 @@ def create_support_account(client, database, session_token, username, password):
     checked inside the transaction. HTTP origin and CSRF checks are separate.
     """
     username = username.strip()
-    if not username or len(username) > 254 or not 12 <= len(password) <= 1024:
+    if not username or len(username) > 254 or not 6 <= len(password) <= 1024:
         raise ValueError('Invalid account details')
     if not session_token or len(session_token) > 200:
         raise PermissionError('Administrator access required')
@@ -61,7 +61,7 @@ def change_password(client, database, session_token, current_password, new_passw
     Reauthentication uses the existing login limiter. The database transaction
     rechecks both sessions and the credential version before changing anything.
     """
-    if not 12 <= len(new_password) <= 1024:
+    if not 6 <= len(new_password) <= 1024:
         raise ValueError('Invalid password')
     current = principal(database, session_token)
     if not current:
@@ -99,7 +99,7 @@ def change_password(client, database, session_token, current_password, new_passw
 
 def admin_reset_support_password(client, database, session_token, target_id, new_password):
     """Reset an active support account and revoke its credentials atomically."""
-    if not 12 <= len(new_password) <= 1024:
+    if not 6 <= len(new_password) <= 1024:
         raise ValueError('Invalid password')
     if not session_token or len(session_token) > 200:
         raise PermissionError('Administrator access required')

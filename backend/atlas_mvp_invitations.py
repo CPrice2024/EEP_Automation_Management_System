@@ -32,7 +32,7 @@ def create_invitation(client, database, session_token, username):
 
 
 def accept_invitation(client, database, token, password):
-    if not token or len(token) > 200 or not 12 <= len(password) <= 1024:
+    if not token or len(token) > 200 or not 6 <= len(password) <= 1024:
         raise ValueError('Invalid invitation')
     now = datetime.now(timezone.utc)
     if not _reserve_attempt(database, 'activate-global', 60, 50, now):
