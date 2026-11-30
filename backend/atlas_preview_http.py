@@ -25,6 +25,7 @@ import atlas_mvp_invitations
 import atlas_mvp_relationships
 import atlas_mvp_reference_review
 import atlas_mvp_scope_admin
+import atlas_mvp_survey_reconciliation
 import atlas_mvp_sessions
 import atlas_mvp_surveyors
 import atlas_mvp_tasks
@@ -68,6 +69,11 @@ class SurveyorInput(BaseModel):
     display_name: str = Field(min_length=1, max_length=120)
     phone: str = Field(min_length=7, max_length=30)
     scope_id: UUID
+
+
+class SurveyReferenceInput(BaseModel):
+    submission_id: str = Field(min_length=1, max_length=100)
+    reference_id: str = Field(min_length=1, max_length=100)
 
 
 class AssignmentInput(BaseModel):
@@ -249,6 +255,18 @@ def _create_atlas_app(client, database, *, origin, allowed_host, sample_no_accou
     @app.get('/api/secure-dispatch/asset-relationships')
     def asset_relationships(request: Request, limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
         return scoped_list(request, atlas_mvp_relationships.list_relationships, limit, offset)
+
+    @app.get('/api/secure-dispatch/survey-reconciliation')
+    def survey_reconciliation(request: Request, limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
+        token = token_for(request)
+        return admin_action(lambda: atlas_mvp_survey_reconciliation.list_submissions(client, database, token, limit=limit, offset=offset))
+
+    @app.post('/api/secure-dispatch/survey-reconciliation')
+    def confirm_survey_reference(request: Request, payload: SurveyReferenceInput):
+        token = protected_token(request)
+        relationship_id = admin_action(lambda: atlas_mvp_survey_reconciliation.link_submission(
+            client, database, token, payload.submission_id, payload.reference_id))
+        return {'relationship_id': relationship_id}
 
     @app.get('/api/secure-dispatch/reference-review/{kind}')
     def reference_review(request: Request, kind: Literal['transmission_line', 'reference_qc', 'reconciliation'],

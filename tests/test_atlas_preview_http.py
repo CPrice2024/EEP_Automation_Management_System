@@ -70,6 +70,19 @@ class AtlasPreviewHTTPTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_atlas_test_app(MagicMock(), MagicMock(), origin='https://127.0.0.1:9443/path')
 
+    @patch('atlas_preview_http.atlas_mvp_survey_reconciliation.link_submission', return_value='relationship')
+    def test_survey_reconciliation_write_requires_csrf_and_admin(self, link):
+        from local_auth.http_prototype import csrf_for_session
+        payload = {'submission_id': 'submission', 'reference_id': 'reference'}
+        self.assertEqual(self.client.post('/api/secure-dispatch/survey-reconciliation', json=payload).status_code, 403)
+        self.client.cookies.set('__Host-eep_session', 'synthetic-token')
+        self.assertEqual(self.client.post('/api/secure-dispatch/survey-reconciliation', headers=self.origin, json=payload).status_code, 403)
+        headers = {**self.origin, 'x-csrf-token': csrf_for_session('synthetic-token')}
+        link.side_effect = PermissionError('Administrator access required')
+        self.assertEqual(self.client.post('/api/secure-dispatch/survey-reconciliation', headers=headers, json=payload).status_code, 403)
+        link.side_effect = None
+        self.assertEqual(self.client.post('/api/secure-dispatch/survey-reconciliation', headers=headers, json=payload).json(), {'relationship_id': 'relationship'})
+
     @patch('atlas_preview_http.atlas_mvp_scope_admin.create_scope', return_value='scope-id')
     @patch('atlas_preview_http.atlas_mvp_accounts.create_support_account', return_value='support-id')
     def test_administration_writes_require_origin_csrf_and_admin(self, create_account, create_scope):

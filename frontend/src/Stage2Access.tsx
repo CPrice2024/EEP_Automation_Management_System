@@ -3,6 +3,7 @@ import { Activity, ClipboardList, UserRound, LayoutDashboard, MapPinned, Setting
 import { ScopedResponseMonitoring as ResponseMonitoring } from './pages/FieldOperations'
 import { AssetSubmissions, GeographicReview, SubstationsPage, TowersPage, AssetRelationshipsPage } from './pages/Assets'
 import ReferenceReviewPage from './pages/Assets/ReferenceReviewPage'
+import SurveyReconciliation from './pages/Assets/SurveyReconciliation'
 import { QualityControl } from './pages/Engineering'
 import { WorkspaceReport as Reports } from './pages/Reporting'
 import CaseEvidencePage from './pages/Reporting/CaseEvidencePage'
@@ -126,7 +127,7 @@ function ScopedWorkspace({ session, onPasswordChanged, onLogout, busy }: { sessi
     <div className="stage2-page" hidden={page !== 'asset-relationships'}>{page === 'asset-relationships' && <AssetRelationshipsPage />}</div>
     {page === 'transmission-lines' && <ReferenceReviewPage key="transmission_line" kind="transmission_line" />}
     {page === 'reference-qc' && <ReferenceReviewPage key="reference_qc" kind="reference_qc" />}
-    {page === 'reconciliation' && <ReferenceReviewPage key="reconciliation" kind="reconciliation" />}
+    {page === 'reconciliation' && <><ReferenceReviewPage key="reconciliation" kind="reconciliation" />{session.role === 'ADMIN' && <SurveyReconciliation csrf={session.csrf_token} />}</>}
     <div className="stage2-page" hidden={page !== 'qc'}>{page === 'qc' && <QualityControl />}</div>
     <div className="stage2-page" hidden={page !== 'queue'}>{page === 'queue' && <CaseQueue />}</div>
     <div className="stage2-page" hidden={page !== 'map'}>{page === 'map' && <GeographicReview />}</div>
