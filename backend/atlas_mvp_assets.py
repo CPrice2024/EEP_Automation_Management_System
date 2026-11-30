@@ -32,6 +32,29 @@ def _present_asset(item):
     return item
 
 
+def _link_survey_substations(database, items, scope_query, session):
+    """Match only uniquely coded, accessible references; never change either record."""
+    submissions = [item for item in items if item.get('source_type') == 'SURVEY123'
+                   and str(item.get('asset_type') or '').strip().lower() == 'substation'
+                   and isinstance(item.get('asset_code'), str) and item['asset_code'].strip()]
+    if not submissions:
+        return
+    codes = {item['asset_code'].strip().casefold() for item in submissions}
+    patterns = [re.compile(r'^\s*' + re.escape(code) + r'\s*$', re.IGNORECASE) for code in codes]
+    query = {**scope_query, 'source_type': 'ADDIS_UNVERIFIED_REFERENCE',
+             'asset_type': {'$regex': '^substation$', '$options': 'i'},
+             'asset_code': {'$in': patterns}}
+    references = database.assets.find(query, {'_id': 0, 'id': 1, 'asset_code': 1, 'substation': 1}, session=session)
+    matches = {}
+    for reference in references:
+        code = reference.get('asset_code')
+        if isinstance(code, str) and reference.get('id'):
+            matches.setdefault(code.strip().casefold(), []).append(reference)
+    for item in submissions:
+        candidates = matches.get(item['asset_code'].strip().casefold(), [])
+        item['reference_match'] = candidates[0] if len(candidates) == 1 else None
+
+
 def list_assets(client, database, token, *, limit=50, offset=0, status=None, asset_type=None):
     if not token or len(token) > 200:
         raise PermissionError('Authentication required')
@@ -58,6 +81,7 @@ def list_assets(client, database, token, *, limit=50, offset=0, status=None, ass
             # MongoDB matches null against missing fields; never let malformed
             # case links make an asset without a usable ID visible to support.
             query['id'] = {'$in': valid_ids(assets)}
+        scope_query = dict(query)
         if status:
             query['status'] = status
         if asset_type:
@@ -66,6 +90,7 @@ def list_assets(client, database, token, *, limit=50, offset=0, status=None, ass
         items = list(database.assets.find(query, _FIELDS, session=session)
                      .sort([('created_at', -1), ('id', 1)]).skip(offset).limit(limit))
         items = [_present_asset(item) for item in items]
+        _link_survey_substations(database, items, scope_query, session)
         return {'total': total, 'limit': limit, 'offset': offset, 'items': items}
 
     with client.start_session() as session:

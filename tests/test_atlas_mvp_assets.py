@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
 
-from atlas_mvp_assets import list_assets, _reference_voltage
+from atlas_mvp_assets import list_assets, _reference_voltage, _link_survey_substations
 
 
 class AtlasAssetAccessTests(unittest.TestCase):
@@ -68,6 +68,26 @@ class AtlasAssetAccessTests(unittest.TestCase):
             with self.subTest(remarks=remarks):
                 self.assertIsNone(_reference_voltage(remarks))
         self.assertEqual(_reference_voltage(' 230 kv; ratio 230/15'), 230)
+
+    def test_matches_unique_reference_within_scope_without_modifying_records(self):
+        items = [{'id': 'survey', 'source_type': 'SURVEY123', 'asset_type': 'substation', 'asset_code': ' ss-001 '}]
+        self.db.assets.find.return_value = iter([{'id': 'ref', 'asset_code': 'SS-001', 'substation': 'Addis Center'}])
+        _link_survey_substations(self.db, items, {'id': {'$in': ['ref', 'survey']}}, self.session)
+        self.assertEqual(items[0]['reference_match']['id'], 'ref')
+        self.assertEqual(self.db.assets.find.call_args.args[0]['id'], {'$in': ['ref', 'survey']})
+        self.db.assets.update_one.assert_not_called()
+
+    def test_missing_ambiguous_and_unrelated_codes_never_guess(self):
+        items = [{'source_type': 'SURVEY123', 'asset_type': 'substation', 'asset_code': code} for code in ['SS-001', 'SS-002']]
+        self.db.assets.find.return_value = iter([{'id': 'one', 'asset_code': 'SS-001'}, {'id': 'two', 'asset_code': 'SS-001'}])
+        _link_survey_substations(self.db, items, {}, self.session)
+        self.assertIsNone(items[0]['reference_match'])
+        self.assertIsNone(items[1]['reference_match'])
+
+    def test_non_substation_submission_is_not_matched(self):
+        items = [{'source_type': 'SURVEY123', 'asset_type': 'tower', 'asset_code': 'SS-001'}]
+        _link_survey_substations(self.db, items, {}, self.session)
+        self.db.assets.find.assert_not_called()
 
 
 if __name__ == '__main__':
