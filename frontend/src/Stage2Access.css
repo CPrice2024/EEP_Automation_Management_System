@@ -240,6 +240,7 @@
   .stage2-shell header .stage2-brand strong{font-size:14px}
   .stage2-shell header .stage2-theme-toggle{padding:9px}
   .stage2-shell header .stage2-theme-toggle span{display:none}
+  .stage2-shell header .relationship-trigger span{display:none}
   .stage2-header-actions{gap:6px}
   .stage2-shell[data-theme='night'] .stage2-table-scroll tr{background:#242628;border-color:#404344}
 }

@@ -10,7 +10,7 @@ import Basemap from '@arcgis/core/Basemap.js'
 import { LocateFixed, MapPin, Search, X } from 'lucide-react'
 import '@arcgis/core/assets/esri/themes/light/main.css'
 import { LoadingSkeleton } from '../../components/Shared/LoadingSkeleton'
-import { hasValidCoordinates as validPosition } from './gisMapData'
+import { hasValidCoordinates as validPosition, loadAssetPages } from './gisMapData'
 import './GISOperationsMap.css'
 import RoutePlanner, { type RoadRoute } from './RoutePlanner'
 
@@ -58,8 +58,8 @@ export default function GISOperationsMap() {
   useEffect(() => {
     const abort = new AbortController()
     setRecords(null); setError('')
-    void fetch('/api/secure-dispatch/assets?limit=100&offset=0', { credentials: 'same-origin', cache: 'no-store', signal: abort.signal })
-      .then(async response => {
+    void loadAssetPages<Station>(async (offset, limit) => {
+        const response = await fetch(`/api/secure-dispatch/assets?limit=${limit}&offset=${offset}`, { credentials: 'same-origin', cache: 'no-store', signal: abort.signal })
         if (response.status === 403) throw new Error('Ask an administrator to assign your team or region.')
         if (response.status === 401) throw new Error('Your session has expired. Sign in again.')
         if (!response.ok) throw new Error('Assets could not be loaded. Please try again.')
