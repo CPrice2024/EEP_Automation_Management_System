@@ -45,9 +45,16 @@ def create_service(settings):
 
         @asynccontextmanager
         async def lifespan(_app):
+            worker = None
             try:
+                if settings.get('EEP_SURVEY123_SYNC_ENABLED', '').strip() == '1':
+                    from survey123_atlas_sync import start_sync_worker
+                    worker = start_sync_worker(store.assets, settings)
                 yield
             finally:
+                if worker:
+                    worker[0].set()
+                    worker[1].join(timeout=45)
                 client.close()
 
         app.router.lifespan_context = lifespan

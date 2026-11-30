@@ -70,6 +70,24 @@ class HostedMVPTests(unittest.TestCase):
         self.assertNotIn('sensitive-data', output.getvalue())
         self.assertIn('database availability', output.getvalue())
 
+    @patch('survey123_atlas_sync.start_sync_worker')
+    @patch('render_mvp.open_atlas')
+    def test_survey_sync_starts_only_when_enabled(self, connect, worker):
+        client, database = MagicMock(), MagicMock()
+        connect.return_value = (client, database)
+        database.__getitem__.return_value.find_one.return_value = {'state': 'ready'}
+        settings = {'EEP_ATLAS_DATABASE': 'eep_sems_mvp_test', 'EEP_ATLAS_NAMESPACE': 'pitchdemo',
+                    'EEP_FRONTEND_ORIGIN': self.origin, 'RENDER_EXTERNAL_HOSTNAME': self.host,
+                    'EEP_PROXY_SECRET': self.secret}
+        app = create_service(settings)
+        with TestClient(app, base_url=f'https://{self.host}'):
+            worker.assert_not_called()
+        worker.return_value = (MagicMock(), MagicMock())
+        app = create_service({**settings, 'EEP_SURVEY123_SYNC_ENABLED': '1'})
+        with TestClient(app, base_url=f'https://{self.host}'):
+            worker.assert_called_once()
+        worker.return_value[0].set.assert_called_once()
+
     @patch('render_mvp.open_atlas')
     def test_service_uses_existing_namespace_without_initializing_it(self, connect):
         client, database = MagicMock(), MagicMock()

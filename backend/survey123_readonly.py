@@ -66,7 +66,7 @@ class Survey123Reader:
         if (not isinstance(offset, int) or isinstance(offset, bool) or offset < 0
                 or not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100):
             raise Survey123ReadError('Invalid page')
-        allowed = {'asset_code', 'asset_type', 'substation', 'bay_code', 'voltage_kv'}
+        allowed = {'asset_code', 'asset_type', 'substation', 'bay_code', 'voltage_kv', 'source_globalid'}
         if not isinstance(field_map, dict) or not field_map or not set(field_map).issubset(allowed):
             raise Survey123ReadError('A reviewed field mapping is required')
         metadata = self.metadata()

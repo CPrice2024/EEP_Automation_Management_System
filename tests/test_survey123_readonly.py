@@ -44,6 +44,11 @@ class Survey123ReaderTests(unittest.TestCase):
             with self.assertRaises(Survey123ReadError):
                 Survey123Reader(url, 'token', http=self.http)
 
+    def test_requires_query_access(self):
+        self.http.post.return_value = response({**metadata(), 'capabilities': 'Create,Editing'})
+        with self.assertRaises(Survey123ReadError):
+            self.reader.metadata()
+
     def test_rejects_unknown_mapping_before_query(self):
         self.http.post.return_value = response(metadata())
         with self.assertRaises(Survey123ReadError):

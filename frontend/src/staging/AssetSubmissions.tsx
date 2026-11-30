@@ -8,6 +8,7 @@ export default function AssetSubmissions() {
   const [page, setPage] = useState(0)
   const [data, setData] = useState<AssetPage | null>(null)
   const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
     setData(null); setError('')
@@ -19,8 +20,8 @@ export default function AssetSubmissions() {
       }).then(result => { if (!controller.signal.aborted) setData(result) })
       .catch(reason => { if (!controller.signal.aborted) setError(String(reason.message || reason)) })
     return () => controller.abort()
-  }, [page])
-  return <section className="stage2-panel"><span className="stage2-eyebrow">ASSET MANAGEMENT</span><h2>Asset submissions</h2>
+  }, [page, revision])
+  return <section className="stage2-panel"><span className="stage2-eyebrow">ASSET MANAGEMENT</span><h2>Asset submissions</h2><button className="stage2-button-secondary" type="button" onClick={() => setRevision(value => value + 1)}>Refresh</button>
     <p>Read-only assets. IT Support sees case-linked assets within its scope.</p>
     {error ? <p className="stage2-error" role="alert">{error}</p> : !data ? <LoadingSkeleton kind="table" label="Loading assets" columns={['Asset code', 'Type', 'Substation', 'Bay', 'QC status']} /> : <><div className="stage2-table-scroll"><table><thead><tr><th scope="col">Asset code</th><th scope="col">Type</th><th scope="col">Substation</th><th scope="col">Bay</th><th scope="col">QC status</th></tr></thead><tbody>{data.items.map(asset => <tr key={asset.id}><td data-label="Asset code">{asset.asset_code}</td><td data-label="Type">{asset.asset_type}</td><td data-label="Substation">{asset.substation}</td><td data-label="Bay">{asset.bay_code || 'Not recorded'}</td><td data-label="QC status">{asset.status}</td></tr>)}{!data.items.length && <tr><td colSpan={5}>No accessible assets.</td></tr>}</tbody></table></div><p>Showing {data.items.length ? page * 20 + 1 : 0}–{page * 20 + data.items.length} of {data.total} assets.</p><div className="stage2-actions"><button type="button" disabled={page === 0} onClick={() => setPage(value => value - 1)}>Previous</button><button type="button" disabled={(page + 1) * 20 >= data.total} onClick={() => setPage(value => value + 1)}>Next</button></div></>}
   </section>
