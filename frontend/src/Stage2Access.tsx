@@ -87,7 +87,7 @@ function ScopedWorkspace({ session, onPasswordChanged, onLogout, busy }: { sessi
     { id: 'assets', label: 'Assets', pages: [
       { id: 'assets', label: 'Submissions' }, { id: 'substations', label: 'Substations' }, { id: 'towers', label: 'Towers' }, { id: 'asset-relationships', label: 'Relationships' }, { id: 'qc', label: 'QC status' },
       { id: 'transmission-lines', label: 'Transmission lines' }, { id: 'reference-qc', label: 'Reference QC' }, { id: 'reconciliation', label: 'Reconciliation' },
-      { id: 'gis-map', label: 'GIS Operations Map' }, { id: 'map', label: 'Geographic review' }, { id: 'modules', label: 'Other modules' },
+      { id: 'map', label: 'Geographic review' }, { id: 'modules', label: 'Other modules' },
     ] },
     { id: 'cases', label: 'Cases', pages: [
       { id: 'cases', label: 'All cases' }, { id: 'queue', label: 'QC case queue' },
@@ -106,6 +106,7 @@ function ScopedWorkspace({ session, onPasswordChanged, onLogout, busy }: { sessi
   const allLinks: { id: WorkspacePage; label: string; icon: typeof Activity }[] = [
     { id:'overview', label:'Overview', icon:LayoutDashboard },
     { id:'assets', label:'Assets', icon:MapPinned },
+    { id:'gis-map', label:'GIS Operations Map', icon:MapPinned },
     { id:'cases', label:'Cases', icon:ClipboardList },
     { id:'surveyors', label:'Field operations', icon:UsersRound },
     { id:'reports', label:'Workspace report', icon:ClipboardList },

@@ -46,6 +46,8 @@ def main():
                     page.route('**/api/**', lambda route: route.fulfill(json=(
                         {'sample_only': True, 'persistent': True} if route.request.url.endswith('/assignment-status')
                         else {'items': [], 'total': 0, 'limit': 100, 'offset': 0})))
+                    page.route('**/api/secure-dispatch/assets?*', lambda route: route.fulfill(json={'total': 2, 'items': [{'id': 'a', 'substation': 'Station A', 'asset_code': 'A', 'latitude': 9.0, 'longitude': 38.7, 'status': 'UNVERIFIED'}, {'id': 'b', 'substation': 'Station B', 'asset_code': 'B', 'latitude': 9.1, 'longitude': 38.8, 'status': 'UNVERIFIED'}]}))
+                    page.route('https://router.example.test/**', lambda route: route.fulfill(json={'code': 'Ok', 'routes': [{'distance': 12000, 'duration': 1800, 'geometry': {'coordinates': [[38.7, 9.0], [38.8, 9.1]]}}]}))
                     page.goto(f'https://127.0.0.1:{server.server_port}/', wait_until='domcontentloaded')
                     nav = page.get_by_role('navigation', name='Workspace pages')
                     nav.get_by_role('link', name='Overview', exact=True).wait_for()
@@ -62,8 +64,20 @@ def main():
                     if not trigger.evaluate('(element) => document.activeElement === element'):
                         raise AssertionError(f'Focus not restored for {role}')
                     if role == 'ADMIN':
-                        page.evaluate("window.location.hash = '#gis-map'")
+                        nav.get_by_role('link', name='GIS Operations Map', exact=True).click()
                         page.get_by_role('heading', name='GIS Operations Map').wait_for()
+                        page.get_by_role('button', name='Road route').click()
+                        planner = page.get_by_role('region', name='Road route planner')
+                        planner.get_by_label('Starting location').wait_for()
+                        planner.get_by_role('button', name='Show route').wait_for()
+                        if os.environ.get('EEP_TEST_ROUTER') == '1':
+                            planner.get_by_label('Starting location').select_option('a')
+                            planner.get_by_label('Destination').select_option('b')
+                            planner.get_by_role('button', name='Show route').click()
+                            planner.get_by_text('12.0 km').wait_for()
+                            planner.get_by_text('Estimated drive: 30 min').wait_for()
+                        else:
+                            planner.get_by_text('Road routing is not configured.', exact=False).wait_for()
                         basemap = page.get_by_label('Basemap')
                         if basemap.input_value() != 'dark':
                             raise AssertionError('Dark basemap is not selected by default')

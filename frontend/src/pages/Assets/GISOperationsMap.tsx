@@ -11,6 +11,7 @@ import '@arcgis/core/assets/esri/themes/light/main.css'
 import { LoadingSkeleton } from '../../components/Shared/LoadingSkeleton'
 import { hasValidCoordinates as validPosition } from './gisMapData'
 import './GISOperationsMap.css'
+import RoutePlanner, { type RoadRoute } from './RoutePlanner'
 
 type Station = { id: string; asset_code: string; asset_type?: string; substation: string; voltage_kv: number | null; voltage_source?: string; latitude: number | null; longitude: number | null; status: string; source_type?: string; created_at?: string }
 type Page = { total: number; items: Station[] }
@@ -29,6 +30,7 @@ export default function GISOperationsMap() {
   const container = useRef<HTMLDivElement>(null)
   const viewRef = useRef<MapView | null>(null)
   const layerRef = useRef<GraphicsLayer | null>(null)
+  const routeLayerRef = useRef<GraphicsLayer | null>(null)
   const [records, setRecords] = useState<Station[] | null>(null)
   const [total, setTotal] = useState(0)
   const [error, setError] = useState('')
@@ -46,6 +48,8 @@ export default function GISOperationsMap() {
   const [tab, setTab] = useState<Tab>('overview')
   const [details, setDetails] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [routeOpen, setRouteOpen] = useState(false)
+  const [roadRoute, setRoadRoute] = useState<RoadRoute | null>(null)
 
   useEffect(() => {
     const abort = new AbortController()
@@ -73,9 +77,10 @@ export default function GISOperationsMap() {
   useEffect(() => {
     if (!container.current) return
     const layer = new GraphicsLayer()
-    const map = new Map({ basemap: new Basemap({ baseLayers: [new TileLayer({ url: basemaps.dark })] }), layers: [layer] })
+    const routeLayer = new GraphicsLayer()
+    const map = new Map({ basemap: new Basemap({ baseLayers: [new TileLayer({ url: basemaps.dark })] }), layers: [routeLayer, layer] })
     const view = new MapView({ container: container.current, map, ...addisView })
-    viewRef.current = view; layerRef.current = layer
+    viewRef.current = view; layerRef.current = layer; routeLayerRef.current = routeLayer
     let alive = true
     void view.when(() => { if (alive) setMapReady(true) }).catch(() => { if (alive) setMapError('The map could not be initialized. Check your browser and connection.') })
     const click = view.on('click', event => {
@@ -87,7 +92,7 @@ export default function GISOperationsMap() {
         }
       }).catch(() => {})
     })
-    return () => { alive = false; click.remove(); viewRef.current = null; layerRef.current = null; view.destroy() }
+    return () => { alive = false; click.remove(); viewRef.current = null; layerRef.current = null; routeLayerRef.current = null; view.destroy() }
   }, [])
 
   useEffect(() => {
@@ -102,6 +107,7 @@ export default function GISOperationsMap() {
   }, [basemap])
 
   const visible = useMemo(() => (mode === 'demo' ? demo : records || []).filter(item => `${item.substation || ''} ${item.asset_code || ''} ${item.asset_type || ''}`.toLowerCase().includes(search.trim().toLowerCase())), [mode, records, search])
+  const routeStations = useMemo(() => (mode === 'demo' ? demo : records || []).filter(validPosition), [mode, records])
   const located = useMemo(() => visible.filter(validPosition), [visible])
   const missing = useMemo(() => visible.filter(item => !validPosition(item)), [visible])
   const selected = visible.find(item => item.id === selectedId) || null
@@ -136,6 +142,17 @@ export default function GISOperationsMap() {
   }, [located, mapReady])
 
   useEffect(() => {
+    const layer = routeLayerRef.current
+    if (!layer) return
+    layer.removeAll()
+    if (roadRoute) {
+      const graphic = new Graphic({ geometry: { type: 'polyline', paths: [roadRoute.coordinates], spatialReference: { wkid: 4326 } }, symbol: { type: 'simple-line', color: '#34c9f0', width: 4 } })
+      layer.add(graphic)
+      void viewRef.current?.goTo(graphic).catch(() => {})
+    }
+  }, [roadRoute, mapReady])
+
+  useEffect(() => {
     if (!selectedId) return
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') { setSelectedId(null); setDetails(false) } }
     window.addEventListener('keydown', close)
@@ -147,7 +164,7 @@ export default function GISOperationsMap() {
     if (validPosition(item)) void viewRef.current?.goTo({ center: [item.longitude, item.latitude], zoom: 13 }).catch(() => {})
     container.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
-  function changeMode(next: 'scoped' | 'demo') { setMode(next); setSelectedId(null); setDetails(false); setSearch('') }
+  function changeMode(next: 'scoped' | 'demo') { setMode(next); setSelectedId(null); setDetails(false); setSearch(''); setRoadRoute(null) }
   return <section className="gis-map-page" aria-labelledby="gis-map-heading">
     <div className="gis-map-heading"><div><span className="stage2-eyebrow">ASSET MANAGEMENT / GEOSPATIAL</span><h1 id="gis-map-heading">GIS Operations Map</h1><p>{mode === 'demo' ? 'DEMO DATA — synthetic locations, not EEP assets' : 'Scoped asset submissions · locations not verified'}</p></div>
       <div className="gis-mode" aria-label="Data source"><button type="button" aria-pressed={mode === 'scoped'} className={mode === 'scoped' ? 'is-active' : ''} onClick={() => changeMode('scoped')}>Scoped data</button><button type="button" aria-pressed={mode === 'demo'} className={mode === 'demo' ? 'is-active' : ''} onClick={() => changeMode('demo')}>Demo data</button></div></div>
@@ -156,7 +173,7 @@ export default function GISOperationsMap() {
     <div className="gis-toolbar"><label className="gis-search">Search assets<span className="gis-search-control"><Search size={17} aria-hidden="true" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, type or asset code" />{search && <button type="button" className="gis-clear-search" aria-label="Clear search" onClick={() => setSearch('')}><X size={15} aria-hidden="true" /></button>}</span></label><label className="gis-basemap-select">Basemap<select value={basemap} onChange={event => setBasemap(event.target.value as 'dark' | 'gray' | 'satellite')}><option value="dark">Dark gray</option><option value="gray">Light gray</option><option value="satellite">Satellite</option></select></label><div className="gis-count"><strong>{located.length}</strong><span>mapped</span></div><div className="gis-count"><strong>{missing.length}</strong><span>without coordinates</span></div></div>
     {mode === 'scoped' && records && total > records.length && <p className="gis-map-note">Showing the first {records.length} of {total} accessible submissions.</p>}
     {mode === 'scoped' && !records && !error && <LoadingSkeleton kind="list" label="Loading substations" />}
-    <div className="gis-map-grid"><div className="gis-map-canvas"><div ref={container} className="gis-map-view" aria-label="Asset map" /><div className="gis-pulses" aria-hidden="true">{pulses.map(pulse => <span key={pulse.id} className="gis-pulse" style={{ left: pulse.x, top: pulse.y }} />)}</div><button type="button" className="gis-recenter" disabled={!mapReady} onClick={() => { void viewRef.current?.goTo(addisView).catch(() => {}) }}><LocateFixed size={16} aria-hidden="true" /> Addis Ababa</button>{!mapReady && !mapError && <div className="gis-map-overlay" role="status">Loading map…</div>}{mapError && <div className="gis-map-overlay stage2-error" role="alert">{mapError}</div>}
+    <div className="gis-map-grid"><div className="gis-map-canvas"><div ref={container} className="gis-map-view" aria-label="Asset map" /><div className="gis-pulses" aria-hidden="true">{pulses.map(pulse => <span key={pulse.id} className="gis-pulse" style={{ left: pulse.x, top: pulse.y }} />)}</div><button type="button" className="gis-recenter" disabled={!mapReady} onClick={() => { void viewRef.current?.goTo(addisView).catch(() => {}) }}><LocateFixed size={16} aria-hidden="true" /> Addis Ababa</button><button type="button" className="gis-route-toggle" aria-expanded={routeOpen} onClick={() => setRouteOpen(value => !value)}>Road route</button>{routeOpen && <RoutePlanner key={mode} stations={routeStations} selectedId={selectedId} onRoute={setRoadRoute} onClose={() => setRouteOpen(false)} />}{!mapReady && !mapError && <div className="gis-map-overlay" role="status">Loading map…</div>}{mapError && <div className="gis-map-overlay stage2-error" role="alert">{mapError}</div>}
     {selected && <section className="gis-details gis-asset-overlay" aria-label="Selected asset"><div className="gis-details-heading"><div>{mode === 'demo' && <span className="stage2-eyebrow">DEMO DATA</span>}<h2>{selected.substation || selected.asset_code || 'Unnamed asset'}</h2><p>{selected.asset_type || 'Asset'} · {selected.asset_code}</p></div><button type="button" className="stage2-button-secondary" onClick={() => { setSelectedId(null); setDetails(false) }}>Close</button></div>
       <div className="gis-detail-grid"><div><span>Asset ID</span><strong>{selected.id || 'Not Available'}</strong></div><div><span>Voltage{selected.voltage_source === 'reference_remarks' ? ' · unverified reference' : ''}</span><strong>{selected.voltage_kv == null ? 'Not Available' : `${selected.voltage_kv} kV`}</strong></div><div><span>Location</span><strong>{validPosition(selected) ? `${selected.latitude.toFixed(5)}, ${selected.longitude.toFixed(5)}` : 'Not Available'}</strong></div><div><span>Recorded status</span><strong>{selected.status && selected.status !== 'UNAVAILABLE' ? selected.status.replaceAll('_', ' ') : 'Not available'}</strong></div></div>
       <div className="gis-detail-grid"><div><span>Completion</span><strong>Not Available</strong></div><div><span>Assigned surveyors</span><strong>Not Available</strong></div><div><span>Active / pending tasks</span><strong>Not Available</strong></div><div><span>Open QC issues</span><strong>Not Available</strong></div></div>
